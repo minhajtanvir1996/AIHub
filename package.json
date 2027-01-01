@@ -1,0 +1,21 @@
+{
+  "name": "aihub",
+  "version": "0.1.0",
+  "description": "AI Hub: your own AI office on your PC. Groups of AIs with a manager plan, build, test and report, and you stay the boss.",
+  "author": "Minhajul Abadin, Raven Communication",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js --open",
+    "dev": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 test/*.test.js",
+    "avatars": "node scripts/make-avatars.js"
+  },
+  "dependencies": {
+    "htm": "3.1.1",
+    "playwright-core": "1.66.1"
+  }
+}
