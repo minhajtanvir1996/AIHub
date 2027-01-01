@@ -6,7 +6,9 @@ const [step, picture] = process.argv.slice(2);
 let browser, why;
 for (let i = 0; i < 20 && !browser; i++) { try { browser = await chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 15000 }); } catch (e) { why = e; await new Promise((r) => setTimeout(r, 1000)); } }
 if (!browser) { try { console.log(await (await fetch('http://127.0.0.1:9333/json/version')).text(), await (await fetch('http://127.0.0.1:9333/json/list')).text()); } catch (e) { console.log(String(e.cause || e)); } throw why; }
-const page = browser.contexts()[0].pages().find((p) => p.url().startsWith('http://127.0.0.1:4321')) ?? browser.contexts()[0].pages()[0];
+let page;
+for (let i = 0; i < 80 && !page; i++) { page = browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().startsWith('http://127.0.0.1:4321')); if (!page) await new Promise((r) => setTimeout(r, 250)); }
+assert.ok(page, 'the page did not open');
 page.setDefaultTimeout(30000);
 const state = () => page.evaluate(() => fetch('/api/state').then((r) => r.json()));
 const post = (url, body = {}) => page.evaluate(([u, b]) => fetch(`/api/${u}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()), [url, body]);

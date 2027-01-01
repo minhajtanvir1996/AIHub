@@ -241,7 +241,7 @@ sealed class Hub : Form
         if (webFailed) { Browse(url); return; }
         if (web == null)
         {
-            web = new WebView2 { Dock = DockStyle.Fill, Visible = false };
+            web = new WebView2 { Dock = DockStyle.Fill, Visible = false, DefaultBackgroundColor = BackColor };
             Controls.Add(web);
             try { await Prepare(); webReady = true; }
             catch (Exception e)
