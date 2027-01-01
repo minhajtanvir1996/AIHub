@@ -70,8 +70,16 @@ export const store = {
     bus.emit('change', { kind: 'log', doc: { run, ts, type, text: clean } });
   },
   readLog: (run) => sqlLogRead.all(run),
+  /** Several changes that belong together: all of them, or none. */
+  together(fn) {
+    db.exec('BEGIN');
+    try { fn(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+  },
   close: () => db.close(),
 };
+
+/** A full copy of the data file, also while it is open. */
+export const copyDatabase = (file) => db.prepare('VACUUM INTO ?').run(file);
 
 export const settings = () => ({ ...DEFAULT_SETTINGS, ...(store.get('setting', 'main') || {}) });
 

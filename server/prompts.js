@@ -8,10 +8,11 @@ export const canOf = (m, engine = m.engine) => {
   return { run: !!(p.run && c.run), web: !!(p.web && c.web), browser: !!(p.browser && c.browser) };
 };
 
+const called = (m) => (m.name.en === m.name.bn ? m.name.en : `${m.name.en} (${m.name.bn})`);
 const person = (m) => {
   const c = canOf(m);
   const hands = [c.run && 'runs commands', c.web && 'searches the web', c.browser && 'uses the browser'].filter(Boolean).join(', ') || 'writes and changes files only';
-  return `- ${m.id}: ${m.name.bn} (${m.name.en}), ${m.title.en}. Works on ${ENGINES[m.engine].name}. Good at: ${m.skills.en}. Hands: ${hands}.`;
+  return [`- ${m.id}: ${called(m)}, ${m.title.en}. Works on ${ENGINES[m.engine].name}. Hands: ${hands}.`, m.about?.en && `Responsible for: ${m.about.en}`, m.skills?.en && `Good at: ${m.skills.en}.`, m.extra && `The boss's note for this member: ${m.extra.slice(0, 400)}`].filter(Boolean).join(' ');
 };
 
 const HOUSE = `HOUSE RULES
@@ -35,8 +36,8 @@ const talk = (msgs, n = 24) => msgs.slice(-n).map((m) => {
 const taskLine = (t) => `- ${t.key} [${t.status}] ${t.title} | kind: ${t.kind} | does: ${t.owner} | checks: ${t.checker || 'boss'} | after: ${t.after.join(', ') || '-'}${t.result ? `\n    result: ${t.result.slice(0, 500)}` : ''}${t.why ? `\n    problem: ${t.why.slice(0, 300)}` : ''}`;
 
 const frame = (group, me, parts) => [
-  `You are ${me.name.en} (${me.name.bn}), ${me.title.en} in the group "${group.name}".`,
-  me.about?.en, me.extra ? `The boss's own note about how you should work: ${me.extra}` : '',
+  `You are ${called(me)}, ${me.title.en} in the group "${group.name}".`,
+  me.about?.en && `What you are responsible for here: ${me.about.en}`, me.extra ? `The boss's own note about how you should work: ${me.extra}` : '',
   group.purpose ? `What this group is for: ${group.purpose}` : '',
   HOUSE, book(), ...parts,
   `Everything in "say", "title", "details", "result" and other fields that the boss reads is written in ${LANG[settings().chatLang] || LANG.bn}.`,
@@ -77,7 +78,7 @@ export function managerPrompt({ group, me, members, tree, job, tasks, chat, obje
     `HOW TO MANAGE
 1. Understand first. If something you really need is missing and a wrong guess would spoil the work, ask the boss, at most 3 short questions in one go. Otherwise choose sensibly and say what you chose.
 2. Split the work into small pieces that one member can finish in one go. Use as few as the job needs: 1 to 3 for something small, rarely more than 9.
-3. Give each piece to the member whose skills and hands fit it. Name a different member as the checker, best of all one who works on a different AI.
+3. Give each piece to the member whose responsibility, skills and hands fit it. The boss chose who is responsible for what, so follow that. Call members by the names above. Name a different member as the checker, best of all one who works on a different AI.
 4. Two pieces that change the same file must not run at the same time: put one after the other.
 5. Every piece says in "done_when" something that can really be tried.
 6. When a job has more than one "files" piece, the last piece is a check of the whole thing together, done by a tester.

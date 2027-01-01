@@ -4,6 +4,7 @@ import { DEFAULT_GROUP_RULES, IS_WIN, VERSION } from './config.js';
 import { ENGINES, inspect, inspectAll, openSignIn, runEngine } from './engines/index.js';
 import { answer } from './approvals.js';
 import { PEOPLE, TEAMS } from './people.js';
+import { cleanMember, fromReady, pattern, planTeam, sameName, saveTeam } from './members.js';
 import * as ws from './workspace.js';
 import * as office from './orchestrator.js';
 import * as preview from './preview.js';
@@ -21,28 +22,38 @@ function state() {
     engines: Object.keys(ENGINES).map((id) => store.get('engine', id)).filter(Boolean).map((e) => ({ ...e, install: ENGINES[e.id]?.install, canOpenSignIn: IS_WIN && !!ENGINES[e.id]?.signInArgs })),
     members: store.list('member'), groups: store.list('group'), jobs: last('job', 300), tasks: last('task', 1500).map(taskView), messages: last('message', 1500),
     runs: last('run', 600), approvals: last('approval', 300), changes: last('change', 300), reports: last('report', 100), drafts: last('draft', 300),
-    browsers: store.list('browser'), services: store.list('service'), journal: last('journal', 300), teams: TEAMS, defaultRules: DEFAULT_GROUP_RULES,
+    browsers: store.list('browser'), services: store.list('service'), journal: last('journal', 300), teams: TEAMS, savedTeams: store.list('team'), defaultRules: DEFAULT_GROUP_RULES,
   };
 }
 
+const TEAM = ['members', 'managerId', 'deputyId', 'memberIds'];
+
+/** Checks the whole form first and stores nothing until all of it is right. */
 function groupFields(b, old = {}) {
-  const ids = new Set(store.list('member').map((m) => m.id));
-  const members = [...new Set((b.memberIds ?? old.memberIds ?? []).filter((m) => ids.has(m)))];
-  const managerId = b.managerId ?? old.managerId;
   if (!str(b.name ?? old.name).trim()) return { error: 'name' };
-  if (!ids.has(managerId)) return { error: 'manager' };
-  if (!members.includes(managerId)) members.unshift(managerId);
-  if (members.length < 2) return { error: 'members' };
-  const deputy = b.deputyId ?? old.deputyId;
+  let team = null;
+  if (!old.id || TEAM.some((k) => k in b)) {
+    const list = b.members || (old.id ? old.memberIds.map((id) => store.get('member', id)) : fromReady([...new Set([b.managerId, ...(b.memberIds || [])])]));
+    team = planTeam(list, { managerId: b.managerId ?? old.managerId, deputyId: b.deputyId ?? old.deputyId }, old.id ? old : null);
+    if (team.error) return team;
+    if (old.id) {
+      const gone = old.memberIds.filter((id) => !team.memberIds.includes(id));
+      const job = office.activeJob(old.id);
+      if (job && office.tasksOf(job.id).some((t) => !['done', 'cancelled'].includes(t.status) && (gone.includes(t.owner) || gone.includes(t.checker)))) return { error: 'has_work' };
+    }
+  }
   const r = { ...DEFAULT_GROUP_RULES, ...(old.rules || {}), ...(b.rules || {}) };
   r.maxReturns = Math.min(10, Math.max(1, Number(r.maxReturns) || 3));
   r.maxRuns = Math.min(500, Math.max(5, Number(r.maxRuns) || 40));
-  return { value: {
-    name: str(b.name ?? old.name, 80).trim(), purpose: str(b.purpose ?? old.purpose), icon: str(b.icon ?? old.icon ?? 'group', 20), managerId, memberIds: members,
-    deputyId: members.includes(deputy) && deputy !== managerId ? deputy : '', rules: r, demo: !!(b.demo ?? old.demo), startCommand: str(b.startCommand ?? old.startCommand, 300), startUrl: str(b.startUrl ?? old.startUrl, 300),
-    allowPrograms: (b.allowPrograms ?? old.allowPrograms ?? []).map((x) => str(x, 40)),
+  return { team, value: {
+    name: str(b.name ?? old.name, 80).trim(), purpose: str(b.purpose ?? old.purpose), icon: str(b.icon ?? old.icon ?? 'group', 20), rules: r, demo: !!(b.demo ?? old.demo),
+    startCommand: str(b.startCommand ?? old.startCommand, 300), startUrl: str(b.startUrl ?? old.startUrl, 300), allowPrograms: (b.allowPrograms ?? old.allowPrograms ?? []).map((x) => str(x, 40)),
+    ...(team && { managerId: team.managerId, deputyId: team.deputyId, memberIds: team.memberIds }),
   } };
 }
+
+/** A group's team without its ids, ready to be used for another group. */
+const teamPattern = (g) => ({ members: g.memberIds.map((id) => ({ key: id, ...pattern(store.get('member', id)) })), managerKey: g.managerId, deputyKey: g.deputyId || '' });
 
 const routes = {
   'GET state': () => ({ data: state() }),
@@ -65,7 +76,9 @@ const routes = {
     if (!folder) folder = ws.makeOfficeFolder(g.value.name);
     const no = ws.folderProblem(folder);
     if (no) return bad(`folder:${no}`);
-    const doc = store.put('group', { id: newId('group'), ...g.value, folder });
+    const id = newId('group');
+    saveTeam(id, g.team);
+    const doc = store.put('group', { id, ...g.value, folder });
     journal(`Group opened: ${doc.name}`, { groupId: doc.id, by: 'boss' });
     return { data: doc };
   },
@@ -80,13 +93,24 @@ const routes = {
       const no = ws.folderProblem(folder);
       if (no) return bad(`folder:${no}`);
     }
-    return { data: store.patch('group', id, { ...g.value, folder }) };
+    const before = old.memberIds;
+    if (g.team) saveTeam(id, g.team, before);
+    const doc = store.patch('group', id, { ...g.value, folder });
+    return { data: { ...doc, members: doc.memberIds.map((m) => store.get('member', m)) } };
   },
+  // the boss's own ready-made teams
+  'POST groups/:id/save-team': (b, [id]) => {
+    const g = store.get('group', id), name = str(b.name, 80).trim();
+    if (!g) return bad('missing', 404);
+    if (!name) return bad('name');
+    return { data: store.put('team', { id: newId('team'), name, purpose: g.purpose, icon: g.icon, rules: g.rules, ...teamPattern(g) }) };
+  },
+  'POST teams/:id/remove': (_, [id]) => { store.del('team', id); },
   'POST groups/:id/remove': (_, [id]) => {
     for (const j of store.list('job', (x) => x.groupId === id)) office.closeJob(j.id);
     preview.stopProject(id);
     journal(`Group closed: ${store.get('group', id)?.name}. Its folder was left as it is.`, { by: 'boss' });
-    for (const kind of ['message', 'task', 'job', 'draft', 'report']) for (const x of store.list(kind, (y) => y.groupId === id)) store.del(kind, x.id);
+    for (const kind of ['message', 'task', 'job', 'draft', 'report', 'member']) for (const x of store.list(kind, (y) => y.groupId === id)) store.del(kind, x.id);
     store.del('group', id);
   },
   'POST groups/:id/say': (b, [id]) => {
@@ -124,10 +148,20 @@ const routes = {
   },
   'POST reports/:id/send': (b, [id]) => (office.sendProblems(id, b.groupId) ? {} : bad('nothing')),
 
-  'POST members': (b) => saveMember({ id: newId('m'), builtIn: false }, b),
-  'POST members/:id': (b, [id]) => { const m = store.get('member', id); return m ? saveMember(m, b) : bad('missing', 404); },
+  // ready members: changing one does not change anybody who already works in a group
+  'POST members': (b) => { const r = cleanMember(b); return r.error ? bad(r.error) : { data: store.put('member', { ...r.value, id: newId('m'), builtIn: false }) }; },
+  'POST members/:id': (b, [id]) => {
+    const m = store.get('member', id);
+    if (!m) return bad('missing', 404);
+    const r = cleanMember(b, m);
+    if (r.error) return bad(r.error);
+    const g = m.groupId && store.get('group', m.groupId);
+    const twice = g && sameName(g.memberIds.map((x) => (x === id ? r.value : store.get('member', x))));
+    return twice ? bad(`same_name:${twice}`) : { data: store.put('member', r.value) };
+  },
   'POST members/:id/remove': (_, [id]) => {
-    if (store.list('group', (g) => g.memberIds.includes(id)).length) return bad('in_group');
+    const m = store.get('member', id);
+    if (!m || m.groupId) return bad('in_group');
     if (PEOPLE.some((p) => p.id === id)) return bad('built_in');
     store.del('member', id);
     return {};
@@ -149,23 +183,6 @@ const routes = {
   },
   'GET runs/:id/log': (_, [id]) => ({ data: store.readLog(id) }),
 };
-
-function saveMember(m, b) {
-  const pair = (k, n) => { if (b[k]) m[k] = { bn: str(b[k].bn || b[k].en, n), en: str(b[k].en || b[k].bn, n) }; };
-  pair('name', 30); pair('title', 60); pair('about', 600); pair('skills', 300);
-  if (!m.name?.bn?.trim()) return bad('name');
-  m.title ??= { bn: 'সদস্য', en: 'Member' }; m.about ??= { bn: '', en: '' }; m.skills ??= { bn: '', en: '' };
-  if (PEOPLE.some((p) => p.id === b.avatar)) m.avatar = b.avatar;
-  m.avatar ??= 'sohayok';
-  if (b.can) m.can = { run: !!b.can.run, web: !!b.can.web, browser: !!b.can.browser };
-  m.can ??= { run: false, web: false, browser: false };
-  if (ENGINES[b.engine]) m.engine = b.engine;
-  m.engine ??= 'claude';
-  if ('backup' in b) m.backup = ENGINES[b.backup] && b.backup !== m.engine && b.backup !== 'demo' ? b.backup : '';
-  if ('model' in b) m.model = /^[\w.:\[\]-]{0,60}$/.test(b.model || '') ? b.model || '' : m.model || '';
-  if ('extra' in b) m.extra = str(b.extra, 3000);
-  return { data: store.put('member', m) };
-}
 
 const table = Object.entries(routes).map(([k, fn]) => {
   const [method, pat] = k.split(' ');

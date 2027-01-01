@@ -21,6 +21,14 @@ No AI tool yet? Open a group with **Run with the demo AI** switched on. It needs
 
 On Linux or macOS run `./start.sh`.
 
+## Getting a newer version
+
+1. Close the black window of AI Hub.
+2. Download the ZIP again and extract it into a **new folder**.
+3. Double-click **start.bat** in the new folder. You can delete the old program folder.
+
+Your groups, chats and settings are not in the program folder. They are in `%LOCALAPPDATA%\AIHub`, so they stay. When a new version has to change them, it first puts a copy of the old ones beside them, called `aihub-before-version-2.db`.
+
 ## What a job looks like
 
 ![The plan in the group chat](docs/en/chat-plan.png)
@@ -39,7 +47,7 @@ On Linux or macOS run `./start.sh`.
 ## What is in it
 
 - **Today:** what waits for you, what each team is doing right now, and what got done. Every bubble and number comes from real work.
-- **Groups:** as many as you like. Ready-made teams for websites, testing, marketing and PC work, or your own mix. Any member can be the manager, and a deputy steps in when the manager can't answer.
+- **Groups:** as many as you like, each with its own team. Start from a ready-made team, a copy of another group, a team you saved, or nothing at all. See [Your own groups](#your-own-groups).
 - **Testing by hand:** give the test team a link. They open it in a built-in browser, press the buttons and fill the forms as a person would, and list what works, what is broken and what was not tested, with pictures. One press sends the problems to another team as work.
 - **Commands:** members may run programs in the folder you gave. Installing, pushing or anything outside the folder asks you first.
 - **Built-in browser:** uses the Chrome or Edge on your PC with its own sign-ins, separate for every group. **I take over** gives you the mouse.
@@ -52,9 +60,23 @@ On Linux or macOS run `./start.sh`.
 
 ![A test report](docs/en/tests.png)
 
-## The team
+## Your own groups
 
-Twelve members are ready. Their names are Bangla words that say what they do. You can change each one: name, AI, role, permissions and your own instructions, or make new ones.
+![Choosing who works in a group](docs/en/own-team.png)
+
+For every member of a group you decide, for that group only:
+
+- **Name, picture and role**, in your own words
+- **Which AI** it runs on, which model, and the backup AI
+- **What it is responsible for.** The manager splits the work by this.
+- **Your own instructions**, such as what it must never do
+- **What it may do:** run commands, search the web, test sites in the browser
+
+One member is the manager, and a deputy can step in when the manager can't answer. The same AI can work in a group several times under different names, up to 40 members. A change in one group never touches another group. **Save as a ready team** keeps a team for the next group, and the page **Members** shows who does what in every group.
+
+## The ready members
+
+Twelve members are ready to start from. Their names are Bangla words that say what they do. Change them as you like inside a group, or make your own.
 
 | | Member | What it does | Hands |
 |---|---|---|---|

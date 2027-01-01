@@ -67,5 +67,5 @@ export const TEAMS = [
 export function seed() {
   if (store.get('meta', 'seeded')) return;
   for (const p of PEOPLE) store.put('member', structuredClone(p));
-  store.put('meta', { id: 'seeded', version: 1 });
+  store.put('meta', { id: 'seeded', version: 2 });
 }

@@ -47,6 +47,8 @@ export async function startHub({ data = tmp('data'), office = tmp('office'), env
       throw new Error(`Waited too long for ${what}.\njobs: ${JSON.stringify(s.jobs.map((j) => [j.status, j.why]))}\ntasks: ${JSON.stringify(s.tasks.map((t) => [t.key, t.status, t.why]))}\nchat:\n${s.messages.map((m) => `${m.from}: ${m.text}`).join('\n')}\n${out}`);
     },
     async group(fields) { const r2 = await call('POST', 'groups', { name: 'Team', purpose: 'test', managerId: 'disha', memberIds: ['tuli', 'rup', 'prohori', 'nirikh'], ...fields }); if (r2.status !== 200) throw new Error(JSON.stringify(r2.data)); return r2.data; },
+    /** Who it is, by the ready member they started from. */
+    role: (s, id) => s.members.find((m) => m.id === id)?.from || id,
     stop: () => new Promise((ok) => { child.on('close', ok); child.kill('SIGTERM'); }),
   };
   return hub;

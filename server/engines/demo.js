@@ -60,14 +60,14 @@ document.getElementById('contact').addEventListener('submit', (e) => {
 </script>`);
 
 function plan({ group, members, request }) {
-  const has = (id) => members.find((m) => m.id === id);
+  const has = (id) => members.find((m) => m.from === id);
   const others = members.filter((m) => m.id !== group.managerId);
   const pick = (...ids) => ids.map(has).find(Boolean) || others[0] || members[0];
   const url = request.match(/https?:\/\/\S+/)?.[0];
   const designer = pick('tuli', 'chhobi'), dev = pick('rup', 'bhit', 'sohayok'), checker = pick('prohori', 'nirikh');
-  const tester = has('nirikh');
+  const tester = has('nirikh') || others.find((m) => m.can.browser);
   if (url && tester) {
-    return { action: 'plan', say: L('ডেমো: নিরিখ সাইটটা হাতে চালিয়ে দেখবে।', 'Demo: Nirikh will try the site by hand.'), title: L('ডেমো: ওয়েবসাইট টেস্ট', 'Demo: website test'),
+    return { action: 'plan', say: L(`ডেমো: ${tester.name.bn} সাইটটা হাতে চালিয়ে দেখবে।`, `Demo: ${tester.name.en} will try the site by hand.`), title: L('ডেমো: ওয়েবসাইট টেস্ট', 'Demo: website test'),
       tasks: [{ key: 't1', title: L('সাইটের লিংক আর ফর্ম দেখা', 'Look at the links and forms'), details: 'Open the site, follow its own links, try the phone screen.', kind: 'test_site', owner: tester.id, done_when: 'Every page that the first page links to was opened.', after: [], url }] };
   }
   if (has('sondhan')) {
@@ -94,7 +94,7 @@ export function deadLinks(dir) {
 async function work({ me, task, dir }, { onEvent, signal }) {
   const write = async (name, text) => { onEvent({ type: 'act', tool: 'write', text: name }); await wait(1800, signal); fs.writeFileSync(path.join(dir, name), text); };
   const job = task.title;
-  if (['kolom', 'chithi'].includes(me.id)) {
+  if (['kolom', 'chithi'].includes(me.from)) {
     const body = L('এটা একটা নমুনা পোস্ট। ডেমো AI লিখেছে, তাই এতে আপনার কোম্পানির কোনো কথা নেই।', 'This is a sample post. The demo AI wrote it, so it says nothing about your company.');
     await write('sample-post.txt', `${body}\n`);
     return { status: 'done', say: L('একটা নমুনা খসড়া বানিয়েছি।', 'I made one sample draft.'), result: 'sample-post.txt and one draft', drafts: [{ type: 'post', to: L('ফেসবুক পেজ', 'Facebook page'), subject: L('নমুনা', 'Sample'), body, why: L('খসড়ার ঘর কেমন, সেটা দেখানোর জন্য।', 'To show what the drafts page looks like.') }] };

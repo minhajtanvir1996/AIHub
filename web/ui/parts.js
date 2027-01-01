@@ -28,16 +28,18 @@ export const Empty = ({ icon, title, children }) => html`<div class="empty"><${I
 export const Field = ({ label, hint, children }) => html`<label class="field"><span class="label">${label}</span>${children}${hint && html`<span class="hint">${hint}</span>`}</label>`;
 export const Check = ({ on, set, children, hint }) => html`<label class="check"><input type="checkbox" checked=${on} onChange=${(e) => set(e.target.checked)} /><span>${children}${hint && html`<small>${hint}</small>`}</span></label>`;
 
-export function Modal({ title, close, children, wide, foot }) {
-  const ref = useRef();
+/** `filled` is true when closing would lose what the boss wrote. */
+export function Modal({ title, close, children, wide, foot, filled }) {
+  const ref = useRef(), leave = useRef();
+  leave.current = () => { if (!filled || confirm(L('যা লিখেছেন তা রাখা হয়নি। বন্ধ করবেন?', 'What you wrote is not saved. Close it?'))) close(); };
   useEffect(() => {
     const before = document.activeElement;
     ref.current.querySelector('input,textarea,select,button:not(.x)')?.focus();
-    const f = (e) => { if (e.key === 'Escape') close(); };
+    const f = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.modal')].at(-1) === ref.current) leave.current(); };
     addEventListener('keydown', f);
     return () => { removeEventListener('keydown', f); before?.focus?.(); };
   }, []);
-  return html`<div class="veil" onMouseDown=${(e) => e.target === e.currentTarget && close()}><section ref=${ref} class=${`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label=${title}><header><h2>${title}</h2><button class="x" aria-label=${L('বন্ধ', 'Close')} onClick=${close}><${Icon} n="x" /></button></header><div class="modal-body">${children}</div>${foot && html`<footer>${foot}</footer>`}</section></div>`;
+  return html`<div class="veil" onMouseDown=${(e) => e.target === e.currentTarget && leave.current()}><section ref=${ref} class=${`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label=${title}><header><h2>${title}</h2><button class="x" aria-label=${L('বন্ধ', 'Close')} onClick=${() => leave.current()}><${Icon} n="x" /></button></header><div class="modal-body">${children}</div>${foot && html`<footer>${foot}</footer>`}</section></div>`;
 }
 
 /** What an AI is doing at this moment, in words. Comes from its real run. */

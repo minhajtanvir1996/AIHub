@@ -50,7 +50,7 @@ test('no backup: another member takes over, with a note', async () => {
     const folder = tmp('over'), g = await hub.group({ folder, memberIds: ['rup', 'bhit', 'prohori'], rules: quick });
     await hub.post(`groups/${g.id}/say`, { text: 'go' });
     const s = await end(hub);
-    assert.equal(s.tasks[0].owner, 'bhit');
+    assert.equal(hub.role(s, s.tasks[0].owner), 'bhit');
     assert.equal(fs.readFileSync(path.join(folder, 'a.txt'), 'utf8'), 'note seen');
   });
 });
@@ -119,11 +119,11 @@ test('a bad plan is put right by code: unknown people, own checker, circles', as
     const g = await hub.group({ folder: tmp('plan'), memberIds: ['rup', 'prohori', 'nirikh'], rules: { discuss: false } });
     await hub.post(`groups/${g.id}/say`, { text: 'go' });
     await hub.until((s) => s.jobs[0]?.status === 'plan_ready');
-    const [a, b, c] = (await hub.state()).tasks;
+    const s = await hub.state(), [a, b, c] = s.tasks;
     assert.notEqual(a.owner, a.checker);
     assert.ok(g.memberIds.includes(b.owner) && b.owner !== b.checker);
     assert.ok(!(a.after.includes('b') && b.after.includes('a')), 'no circle');
-    assert.equal(c.owner, 'nirikh', 'only someone with a browser tests a site');
+    assert.equal(hub.role(s, c.owner), 'nirikh', 'only someone with a browser tests a site');
     const r = await hub.post(`tasks/${a.id}`, { checker: a.owner });
     assert.equal(r.status, 400, 'the boss can not make the maker the checker by accident');
   });
@@ -139,7 +139,7 @@ test('an objection in the chat leads to a second plan', async () => {
     await hub.until((s) => s.jobs[0]?.status === 'plan_ready');
     const s = await hub.state();
     assert.equal(s.tasks.length, 1);
-    assert.equal(s.tasks[0].owner, 'bhit');
+    assert.equal(hub.role(s, s.tasks[0].owner), 'bhit');
     assert.ok(s.messages.some((m) => m.kind === 'objection'));
   });
 });
@@ -154,10 +154,10 @@ test('a member who is stuck hands over, the deputy steps in for the manager, and
     const g = await hub.group({ folder: tmp('dep'), memberIds: ['tuli', 'rup', 'bhit', 'prohori'], deputyId: 'tuli', rules: quick });
     await hub.post(`groups/${g.id}/say`, { text: 'go' });
     const s = await end(hub);
-    assert.ok(s.messages.some((m) => m.kind === 'plan' && m.from === 'tuli'));
-    assert.notEqual(s.tasks[0].owner, 'rup');
+    assert.ok(s.messages.some((m) => m.kind === 'plan' && hub.role(s, m.from) === 'tuli'));
+    assert.notEqual(hub.role(s, s.tasks[0].owner), 'rup');
     await hub.post(`groups/${g.id}/say`, { text: '@রূপ are you there?' });
-    await hub.until((x) => x.messages.some((m) => m.from === 'rup' && m.text === 'I am here'));
+    await hub.until((x) => x.messages.some((m) => hub.role(x, m.from) === 'rup' && m.text === 'I am here'));
   });
 });
 

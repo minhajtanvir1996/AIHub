@@ -95,10 +95,11 @@ function Chat({ g, openTask }) {
   </div>`;
 }
 function starters(g) {
-  const has = (id) => g.memberIds.includes(id);
+  const ms = g.memberIds.map(member), has = (id) => ms.some((m) => m.from === id), can = (k) => ms.some((m) => m.can?.[k]);
   if (has('sondhan')) return [L('ওয়েবসাইট ডিজাইনের জন্য বিদেশে ১০টা সম্ভাব্য ক্লায়েন্ট খোঁজো', 'Find 10 possible clients abroad for website design'), L('এই সপ্তাহের জন্য ৩টা ফেসবুক পোস্ট লেখো', 'Write 3 Facebook posts for this week')];
   if (has('rup')) return [L('একটা রেস্টুরেন্টের ওয়েবসাইট বানাও: মেনু, টেবিল বুকিং, ফোনে সুন্দর দেখাবে', 'Build a restaurant website: menu, table booking, good on a phone'), L('এই ফোল্ডারের কোড দেখে ভুলগুলো খুঁজে ঠিক করো', 'Look through the code in this folder, find the bugs and fix them')];
-  if (has('nirikh')) return [L('এই সাইটের সব ফাংশন হাতে টেস্ট করো: https://', 'Test every function of this site by hand: https://')];
+  if (has('nirikh') || can('browser')) return [L('এই সাইটের সব ফাংশন হাতে টেস্ট করো: https://', 'Test every function of this site by hand: https://')];
+  if (!has('sohayok')) return [];
   return [L('ফোল্ডারের ফাইলগুলো মাস অনুযায়ী সাজাও', 'Sort the files in the folder by month')];
 }
 

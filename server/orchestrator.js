@@ -144,8 +144,10 @@ export async function bossSays(groupId, text) {
 }
 
 export function mentioned(group, text) {
-  const t = text.toLowerCase();
-  return team(group).find((m) => [m.name.bn, m.name.en].some((n) => t.includes(`@${n.toLowerCase()}`))) || null;
+  // "@Nil" must not catch "@Nila", so the longest name that fits wins
+  const t = text.toLowerCase().normalize('NFC');
+  const hits = team(group).flatMap((m) => [m.name.bn, m.name.en].map((n) => [n.toLowerCase().normalize('NFC'), m])).filter(([n]) => n && t.includes(`@${n}`));
+  return hits.sort((a, b) => b[0].length - a[0].length)[0]?.[1] || null;
 }
 
 async function directAnswer(group, member) {
@@ -211,7 +213,7 @@ const KINDS = ['files', 'test_site', 'research'];
 export function cleanTasks(group, list, existing = []) {
   const members = team(group);
   const byId = new Map(members.map((m) => [m.id, m]));
-  const find = (x) => byId.get(x) || members.find((m) => [m.name.en.toLowerCase(), m.name.bn].includes(String(x || '').toLowerCase().trim()));
+  const find = (x) => { const n = String(x || '').toLowerCase().normalize('NFC').trim(); return byId.get(String(x || '').trim()) || members.find((m) => [m.name.en, m.name.bn].some((y) => y.toLowerCase().normalize('NFC') === n)); };
   const engineCan = (m, what) => group.demo || P.canOf(m)[what];
   const others = members.filter((m) => m.id !== group.managerId);
   const out = [];

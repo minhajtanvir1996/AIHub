@@ -3,7 +3,7 @@ import { html, useEffect, useState } from '/vendor/preact.js';
 export { html, useEffect, useState };
 export { useRef, useMemo } from '/vendor/preact.js';
 
-const KEYS = { setting: null, member: 'members', group: 'groups', job: 'jobs', task: 'tasks', message: 'messages', run: 'runs', approval: 'approvals', change: 'changes', report: 'reports', draft: 'drafts', browser: 'browsers', service: 'services', journal: 'journal', engine: 'engines' };
+const KEYS = { setting: null, member: 'members', group: 'groups', job: 'jobs', task: 'tasks', message: 'messages', run: 'runs', approval: 'approvals', change: 'changes', report: 'reports', draft: 'drafts', browser: 'browsers', service: 'services', journal: 'journal', engine: 'engines', team: 'savedTeams' };
 export const db = { ready: false, online: true };
 const subs = new Set();
 let queued = false;
@@ -107,7 +107,9 @@ const FOLDER = () => ({ not_absolute: L('ফোল্ডারের পুর�
 export const folderText = (k) => FOLDER()[k] || k;
 export function errorText(code) {
   if (String(code).startsWith('folder:')) return folderText(code.slice(7));
-  return { name: L('একটা নাম দিন।', 'Give it a name.'), manager: L('একজন ম্যানেজার বাছুন।', 'Choose a manager.'), members: L('ম্যানেজার ছাড়া অন্তত একজন সদস্য লাগবে।', 'At least one member besides the manager is needed.'), busy: L('কাজ চলার সময় ফোল্ডার বদলানো যায় না।', 'The folder can not change while work is going on.'),
+  if (String(code).startsWith('same_name:')) return L(`"${code.slice(10)}" নামে দুজন আছে। একজনের নাম বদলান।`, `Two members are called "${code.slice(10)}". Change one name.`);
+  return { name: L('একটা নাম দিন।', 'Give it a name.'), manager: L('একজন ম্যানেজার বাছুন।', 'Choose a manager.'), members: L('ম্যানেজার ছাড়া অন্তত একজন সদস্য লাগবে।', 'At least one member besides the manager is needed.'), member_name: L('প্রত্যেক সদস্যের একটা নাম দিন।', 'Give every member a name.'), too_many: L('এক গ্রুপে সর্বোচ্চ ৪০ জন রাখা যায়।', 'A group can have 40 members at most.'), has_work: L('যাকে সরাচ্ছেন তার হাতে কাজ আছে। আগে কাজটা অন্যকে দিন বা শেষ হতে দিন।', 'The member you take out still has work. Give it to someone else or let it finish first.'),
+    busy: L('কাজ চলার সময় ফোল্ডার বদলানো যায় না।', 'The folder can not change while work is going on.'),
     state: L('এখন এটা করা যাচ্ছে না। হয়তো অবস্থা বদলে গেছে।', 'That is not possible now. Things may have changed.'), no_index: L('ফোল্ডারে index.html নেই, তাই দেখানোর মতো পাতা নেই।', 'The folder has no index.html, so there is no page to show.'), no_command: L('চালু করার কমান্ড লেখা নেই। "দল ও নিয়ম" ট্যাবে লিখুন।', 'No start command is written. Add it under "Team and rules".'),
     in_group: L('এই সদস্য একটা গ্রুপে আছে। আগে গ্রুপ থেকে সরান।', 'This member is in a group. Take them out first.'), built_in: L('তৈরি সদস্যদের মোছা যায় না, বদলানো যায়।', 'Ready-made members can be changed but not removed.'), by_hand: L('এটা নিজে করতে হবে, নিচের ধাপ দেখুন।', 'This one is done by hand, see the steps.'),
     no_browser: L('এই কম্পিউটারে Chrome বা Edge পাওয়া যায়নি।', 'Chrome or Edge was not found on this computer.'), nothing: L('পাঠানোর মতো ভুল নেই।', 'There is nothing to send.') }[code] || L(`হলো না: ${code}`, `It did not work: ${code}`);

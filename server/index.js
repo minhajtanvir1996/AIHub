@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { DATA, DIRS, IS_WIN, PORT, ROOT, VERSION, WEB } from './config.js';
 import { bus, store } from './store.js';
 import { seed } from './people.js';
+import { upgrade } from './upgrade.js';
 import { api } from './api.js';
 import { handleMcp } from './mcp.js';
 import { inspectAll } from './engines/index.js';
@@ -16,7 +17,11 @@ import { expireOld } from './approvals.js';
 import { recover, stopAll } from './orchestrator.js';
 
 globalThis.AIHUB_PORT = PORT;
+const taken = () => { console.error(`\n  AI Hub is already running, or another program uses port ${PORT}.\n  Close the other AI Hub window first.\n`); process.exit(1); };
+// before anything is changed: an AI Hub that is still open works on the same data
+await new Promise((free) => { const s = http.createServer().once('error', (e) => (e.code === 'EADDRINUSE' ? taken() : free())).listen(PORT, '127.0.0.1', () => s.close(free)); });
 seed();
+upgrade();
 expireOld();
 recover();
 for (const b of store.list('browser')) store.patch('browser', b.id, { open: false, by: null, held: false });
@@ -107,7 +112,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') console.error(`\n  AI Hub is already running, or another program uses port ${PORT}.\n  Close the other AI Hub window first.\n`);
+  if (e.code === 'EADDRINUSE') taken();
   else console.error(e);
   process.exit(1);
 });

@@ -24,12 +24,28 @@ const job = await hub.until((s) => s.jobs.find((j) => j.groupId === web.id && j.
 const job2 = await hub.until((s) => s.jobs.find((j) => j.groupId === ads.id && j.status === 'plan_ready'));
 await shoot(`group/${web.id}`, 'chat-plan');
 for (const j of [job, job2]) await hub.post(`jobs/${j.id}/approve`);
-await hub.until((s) => ['tuli', 'kolom'].every((m) => s.runs.some((r) => r.status === 'running' && r.act && r.memberId === m)));
+await hub.until((s) => ['tuli', 'kolom'].every((m) => s.runs.some((r) => r.status === 'running' && r.act && hub.role(s, r.memberId) === m)));
 await shoot('', 'today');
 await hub.until((s) => s.tasks.find((t) => t.key === 't2' && t.jobId === job.id)?.status === 'checking');
 await shoot(`group/${web.id}/board`, 'board');
 await hub.until((s) => s.jobs.every((j) => j.status === 'done'), 'the end', 50000);
 await shoot('tests', 'tests');
 await shoot('people', 'members');
+
+// the boss's own team, with one member opened
+const own = (name, title, about, more) => ({ key: title, name, title, about, skills: '', engine: 'claude', can: {}, ...more });
+const shop = (await hub.post('groups', { name: L('শাড়ির দোকান', 'Saree shop'), purpose: L('দোকানের সাইট আর অনলাইন বিক্রি', 'The shop site and selling online'), folder: tmp('shop'), demo: false, managerId: 'a', deputyId: 'b', members: [
+  own(L('রাফি', 'Rafi'), L('দোকানের প্রধান', 'Head of the shop'), L('আমার কথা শুনে সবার কাজ ভাগ করে, শেষে এক পাতার রিপোর্ট দেয়।', 'Listens to me, splits the work and ends with one page of report.'), { key: 'a', avatar: 'bhit' }),
+  own(L('মিতু', 'Mitu'), L('পণ্যের লেখা', 'Product texts'), L('প্রতিটা শাড়ির নাম, বিবরণ আর দামের লেখা।', 'The name, text and price line of every saree.'), { key: 'b', avatar: 'kolom', engine: 'gemini', backup: 'claude', extra: L('ছোট বাক্যে লিখবে। ইংরেজি শব্দ কম। দাম কখনো নিজে থেকে বদলাবে না।', 'Short sentences. Few foreign words. Never change a price on its own.') }),
+  own(L('আরিফ', 'Arif'), L('সাইট বানানো', 'Builds the site'), L('দোকানের পাতা, কার্ট আর অর্ডার ফর্ম।', 'The shop pages, the cart and the order form.'), { key: 'c', avatar: 'rup', engine: 'codex', can: { run: true } }),
+  own(L('আরিফ ২', 'Arif 2'), L('ফোনের চেহারা', 'Phone layout'), L('সব পাতা ছোট ফোনে ঠিকমতো দেখায় কি না।', 'Makes every page right on a small phone.'), { key: 'd', avatar: 'chhobi', engine: 'codex', can: { run: true } }),
+  own(L('নীলা', 'Nila'), L('টেস্টার', 'Tester'), L('ক্রেতার মতো অর্ডার দিয়ে দেখে, ভুল ছবিসহ লেখে।', 'Orders like a customer and writes down what is wrong, with pictures.'), { key: 'e', avatar: 'nirikh', can: { run: true, browser: true } }),
+] })).data;
+await page.setViewportSize({ width: 1360, height: 1180 });
+await page.goto(`${hub.base}/#/group/${shop.id}/team`);
+await page.locator('.member-card .more').nth(1).click();
+await page.addStyleTag({ content: '.sum.warn{display:none}' });
+await page.waitForTimeout(600);
+await page.screenshot({ path: out('own-team') });
 await browser.close();
 await hub.stop();

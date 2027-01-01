@@ -13,13 +13,13 @@ test('a group builds a small site, the check sends bad work back, and it can be 
   const folder = tmp('site');
   const ids = hasBrowser() ? ['tuli', 'rup', 'prohori', 'nirikh'] : ['tuli', 'rup', 'prohori'];
   const g = await hub.group({ folder, demo: true, memberIds: ids });
-  assert.equal(g.memberIds[0], 'disha', 'the manager is always a member');
+  assert.equal(hub.role(await hub.state(), g.memberIds[0]), 'disha', 'the manager is always a member');
   await hub.post(`groups/${g.id}/say`, { text: 'Build a small website' });
   const job = await hub.until((s) => s.jobs.find((j) => j.status === 'plan_ready'), 'the plan');
   let s = await hub.state();
   const tasks = s.tasks.filter((t) => t.jobId === job.id);
   for (const t of tasks) assert.notEqual(t.owner, t.checker, 'nobody checks their own work');
-  assert.ok(s.messages.some((m) => m.from === 'rup' && m.kind === 'talk'), 'members answer the plan in the chat');
+  assert.ok(s.messages.some((m) => hub.role(s, m.from) === 'rup' && m.kind === 'talk'), 'members answer the plan in the chat');
   assert.deepEqual(fs.readdirSync(folder), [], 'nothing is written before the boss says OK');
 
   await hub.post(`jobs/${job.id}/approve`);
@@ -27,7 +27,7 @@ test('a group builds a small site, the check sends bad work back, and it can be 
   s = await hub.state();
   const two = s.tasks.find((t) => t.key === 't2');
   assert.equal(two.returns, 1, 'the dead link was found once and sent back');
-  assert.ok(s.messages.some((m) => m.kind === 'fail' && m.from === 'prohori'));
+  assert.ok(s.messages.some((m) => m.kind === 'fail' && hub.role(s, m.from) === 'prohori'));
   assert.deepEqual(fs.readdirSync(folder).sort(), ['contact.html', 'index.html', 'style.css']);
   assert.ok(s.jobs.find((j) => j.id === job.id).report);
 
