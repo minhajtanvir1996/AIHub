@@ -9,6 +9,9 @@ $env:VERSION = (Get-Content "$here\..\..\package.json" -Raw | ConvertFrom-Json).
 $env:GROUP = "$env:USERPROFILE\Documents\Shop site"; New-Item -ItemType Directory $env:GROUP -Force | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
+try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "screen stays $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" }
+(New-Object -ComObject Shell.Application).MinimizeAll()
+
 function Ok($what, $test) { if (-not $test) { throw "NOT OK: $what" }; "ok: $what" }
 function Wait-For($what, $test, $s = 40) { for ($i = 0; $i -lt $s * 4; $i++) { if (& $test) { "ok: $what"; return }; Start-Sleep -Milliseconds 250 }; throw "NOT OK: $what" }
 function Shoot($name) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($p); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $p.Save("$Pics\$name.png"); $g.Dispose() }
@@ -21,7 +24,7 @@ function Start-Hub {
   $env:PATH = $keep
 }
 function Window($step, $pic) { & $nodeForTests "$here\window.mjs" $step $pic; if ($LASTEXITCODE) { Shoot "failed-$step"; Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine; if (Test-Path "$data\aihub.log") { Get-Content "$data\aihub.log" }; throw "NOT OK: $step" } }
-function Install { $p = Start-Process $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Pics\setup.log" -Wait -PassThru; Ok 'silent install' ($p.ExitCode -eq 0) }
+function Install { $p = Start-Process $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=bn', "/LOG=$Pics\setup.log" -Wait -PassThru; Ok 'silent install' ($p.ExitCode -eq 0) }
 
 '--- data of 0.2.0, made by the real 0.2.0'
 & $nodeForTests "$here\old-data.mjs" $Old "$env:USERPROFILE\Documents\Old site"; if ($LASTEXITCODE) { throw 'no old data' }
@@ -48,6 +51,7 @@ Ok 'one AI Hub' (@(Get-Process AIHub).Count -eq 1)
 
 '--- an update while work is running'
 Window demo "$Pics\today.png"
+$env:HASH = '#/'; Window go ''; Start-Sleep 3; Shoot 'windows'
 Ok 'work is running' ((Ours).Count -ge 2)
 Install
 Ok 'the update closed everything' ((Ours).Count -eq 0)
@@ -70,6 +74,12 @@ $z = Start-Process $nodeForTests '--disable-warning=ExperimentalWarning', "$here
 Start-Sleep 4; Start-Hub; Start-Sleep 5; Shoot 'already-open'
 Ok 'AI Hub says so and waits' ((Get-Process AIHub).MainWindowHandle -ne 0 -and -not (Get-Process node | Where-Object { $_.Path -like "$app*" }))
 Stop-Process -Name AIHub -Force; & taskkill /pid $z.Id /T /F | Out-Null
+
+'--- a PC that can not show our own window'
+Start-Process $exe '--in-browser'; Start-Sleep 12; Shoot 'in-browser'
+Ok 'the browser shows it, and the small window stays' ((Get-Process AIHub).MainWindowHandle -ne 0 -and (Get-Content "$data\aihub.log" -Raw) -match 'No window of our own')
+& $exe --quit | Out-Null; Wait-For 'and it ends as well' { (Ours).Count -eq 0 }
+Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 '--- installing an AI tool from the page'
 Start-Hub

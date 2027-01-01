@@ -24,6 +24,7 @@ static class Program
     public const string AppId = "RavenCommunication.AIHub";
     const string Running = "Local\\AIHub.Running", Show = "Local\\AIHub.Show", Quit = "Local\\AIHub.Quit";
 
+    public static bool InBrowser; // AIHub.exe --in-browser: the usual browser in place of our own window
     public static int TestPort; // only for test/windows, and only from the command line
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 
@@ -31,6 +32,7 @@ static class Program
     static int Main(string[] args)
     {
         bool quit = Array.IndexOf(args, "--quit") >= 0;
+        InBrowser = Array.IndexOf(args, "--in-browser") >= 0;
         foreach (var a in args) if (a.StartsWith("--test-port=")) int.TryParse(a.Substring(12), out TestPort);
         // nobody opens a side door into our window through a setting of the computer
         Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", null);
@@ -261,6 +263,7 @@ sealed class Hub : Form
     }
     async Task Prepare()
     {
+        if (Program.InBrowser) throw new NotSupportedException("asked for the browser");
         var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Data, "window"), new CoreWebView2EnvironmentOptions(Program.TestPort > 0 ? "--remote-debugging-port=" + Program.TestPort : null) { Language = bangla ? "bn" : "en-US" });
         var o = env.CreateCoreWebView2ControllerOptions();
         o.IsInPrivateModeEnabled = true; // the key to the dashboard is never written to the disk

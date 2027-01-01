@@ -13,7 +13,13 @@ for ($i = 0; $i -lt 40 -and -not (Get-Process AIHub -ErrorAction SilentlyContinu
 if (-not (Get-Process AIHub -ErrorAction SilentlyContinue)) { throw 'AI Hub did not open after the installer' }
 Start-Sleep 8; Shoot 'opened'
 & "$env:LOCALAPPDATA\Programs\AI Hub\AIHub.exe" --quit | Out-Null
-# the question of the uninstaller, answered with Enter: keep the data
-Start-Process "$env:LOCALAPPDATA\Programs\AI Hub\unins000.exe" '/LANG=bn'; Start-Sleep 3
-Shoot 'remove-1'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Shoot 'remove-2'
-Get-Process | Where-Object Name -like '*unins*' | Stop-Process -Force
+# removing: yes to the program, and then only Enter, which keeps the data
+$app = "$env:LOCALAPPDATA\Programs\AI Hub"
+Start-Process "$app\unins000.exe"; Start-Sleep 3
+Shoot 'remove-1'; [System.Windows.Forms.SendKeys]::SendWait('{LEFT}{ENTER}')
+Start-Sleep 2; Shoot 'remove-2'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+for ($i = 0; $i -lt 40 -and (Test-Path "$app\AIHub.exe"); $i++) { Start-Sleep 1 }
+Start-Sleep 2; Shoot 'remove-3'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+if (Test-Path "$app\AIHub.exe") { throw 'The program is still there' }
+if (-not (Test-Path "$env:LOCALAPPDATA\AIHub\aihub.db")) { throw 'Enter must keep the data' }
+'ok: Enter keeps the groups and chats'

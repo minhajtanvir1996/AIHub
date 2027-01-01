@@ -26,7 +26,10 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 ShowLanguageDialog=yes
+LanguageDetectionMethod=none
 WizardStyle=modern
+WizardImageFile=wizard-big.bmp
+WizardSmallImageFile=wizard-small.bmp
 SetupIconFile=aihub.ico
 UninstallDisplayIcon={app}\AIHub.exe
 UninstallDisplayName=AI Hub
@@ -87,6 +90,11 @@ var
 begin
   Result := Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
   if Result then Sleep(500);
+end;
+
+procedure CurPageChanged(Page: Integer);
+begin
+  if Page = wpSelectTasks then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
