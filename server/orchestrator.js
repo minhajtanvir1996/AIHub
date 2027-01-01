@@ -102,8 +102,10 @@ async function runMember({ group, member, kind, job, task, prompt, cwd, url, sit
       result: (r) => addResult(task, run, hands, r),
     };
     if (tools.length && E.caps.browser) mcp = openMcp(ctx);
-    // a tool without a look-only mode answers from an empty folder
-    const dir = mode === 'talk' && (E.talkInEmptyFolder || !cwd) ? runDir : cwd;
+    // A tool without a look-only mode answers from an empty folder.
+    // The others look at a copy of the folder without its keys; a folder that is too big is only described in words
+    let dir = cwd || runDir;
+    if (mode === 'talk') dir = E.talkInEmptyFolder || !cwd ? runDir : await ws.mirror(cwd, path.join(DIRS.work, `look_${group.id}`), envOpt(group)).catch(() => runDir);
     const text = prompt({ engine: pick.engine, can });
     store.log(run.id, 'prompt', text);
     const res = await runEngine(pick.engine, { mode, can, cwd: dir, prompt: text, model: pick.engine === member.engine ? member.model : '', mcp: mcp && `http://127.0.0.1:${globalThis.AIHUB_PORT}/mcp/${mcp.token}`, runDir, signal: ctl.signal, clock, onEvent, kind, ctx, demo });
@@ -394,6 +396,8 @@ async function workFailed(group, task, r) {
     }
     return block(group, task, errorText(r));
   }
+  // "I am stuck" needs other eyes or the boss. Asking the same AI again would only use up its limit.
+  if (r.kind === 'stuck') return fresh && !(task.had || []).length ? handOver(group, task, fresh, r) : block(group, task, r.error || 'stuck');
   const tries = task.tries + 1;
   store.patch('task', task.id, { tries });
   if (tries < 2) { note(group.id, 'retry', { title: task.title }, { jobId: task.jobId, taskId: task.id }); store.patch('task', task.id, { notes: [...task.notes, `The last try ended like this: ${errorText(r)}`] }); return requeue(task); }

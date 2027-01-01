@@ -17,7 +17,7 @@ async function withAi(script, fn) {
   const file = path.join(dir, 'script.mjs');
   fs.writeFileSync(file, `import fs from 'node:fs';\nconst dir = ${JSON.stringify(dir)};\nconst plan = (tasks) => ({ action: 'plan', say: 'plan', title: 'Job', tasks: tasks.map((t) => ({ title: t.key, details: 'do ' + t.key, kind: 'files', done_when: 'x', after: [], ...t })) });\nconst once = (n) => { const f = ${JSON.stringify(dir)} + '/' + n; const c = fs.existsSync(f) ? Number(fs.readFileSync(f)) : 0; fs.writeFileSync(f, String(c + 1)); return c; };\nexport async function reply({ tool, kind, prompt, args }) {\n${script}\n}`);
   const hub = await startHub({ env: { AIHUB_CLAUDE_BIN: front(dir, 'claude'), AIHUB_CODEX_BIN: front(dir, 'codex'), FAKE_AI_SCRIPT: file } });
-  try { await hub.until((s) => s.engines.filter((e) => e.state === 'ready').length >= 3, 'the tools'); await fn(hub); } finally { await hub.stop(); }
+  try { await hub.until((s) => s.engines.filter((e) => e.state === 'ready').length >= 3, 'the tools'); await fn(hub, dir); } finally { await hub.stop(); }
 }
 const quick = { discuss: false, approvePlan: false };
 const end = (hub, s0 = 'done') => hub.until((s) => s.jobs[0]?.status === s0 && s, s0, 30000);
@@ -145,11 +145,11 @@ test('an objection in the chat leads to a second plan', async () => {
   });
 });
 
-test('a member who fails twice hands over, the deputy steps in for the manager, and @name answers directly', async () => {
+test('a member who is stuck hands over, the deputy steps in for the manager, and @name answers directly', async () => {
   await withAi(`
     if (kind === 'manage') return tool === 'claude' ? { error: 'not logged in' } : plan([{ key: 'a', owner: 'rup', checker: 'prohori' }]);
     if (kind === 'direct') return { say: 'I am here' };
-    if (kind === 'work') { if (once('t') < 2) return { status: 'stuck', say: 'I can not' }; fs.writeFileSync('a.txt', 'x'); return { status: 'done', say: 'ok', result: 'r' }; }
+    if (kind === 'work') { if (once('t') < 1) return { status: 'stuck', say: 'I can not' }; fs.writeFileSync('a.txt', 'x'); return { status: 'done', say: 'ok', result: 'r' }; }
     return { pass: true, say: 'ok' };`, async (hub) => {
     for (const m of ['tuli', 'rup', 'bhit', 'prohori']) await hub.post(`members/${m}`, { engine: 'codex' });
     const g = await hub.group({ folder: tmp('dep'), memberIds: ['tuli', 'rup', 'bhit', 'prohori'], deputyId: 'tuli', rules: quick });
@@ -164,9 +164,9 @@ test('a member who fails twice hands over, the deputy steps in for the manager, 
 
 test('.env files stay away from the AIs', async () => {
   await withAi(`
-    if (kind === 'manage') return plan([{ key: 'a', owner: 'rup', checker: 'prohori' }]);
+    if (kind === 'manage') { fs.writeFileSync(dir + '/manager', fs.readdirSync('.').join(',')); return plan([{ key: 'a', owner: 'rup', checker: 'prohori' }]); }
     if (kind === 'work') { fs.writeFileSync('seen.txt', fs.readdirSync('.').join(',') + (prompt.includes('TOPSECRET') ? 'LEAK' : '')); return { status: 'done', say: 'ok', result: 'r' }; }
-    return { pass: true, say: 'ok' };`, async (hub) => {
+    return { pass: true, say: 'ok' };`, async (hub, dir) => {
     const folder = tmp('env');
     fs.writeFileSync(path.join(folder, '.env'), 'KEY=TOPSECRET');
     fs.writeFileSync(path.join(folder, 'app.js'), '');
@@ -174,6 +174,7 @@ test('.env files stay away from the AIs', async () => {
     await hub.post(`groups/${g.id}/say`, { text: 'go' });
     await end(hub);
     assert.equal(fs.readFileSync(path.join(folder, 'seen.txt'), 'utf8'), 'app.js');
+    assert.equal(fs.readFileSync(path.join(dir, 'manager'), 'utf8'), 'app.js', 'the manager looks at a copy without keys');
     assert.equal(fs.readFileSync(path.join(folder, '.env'), 'utf8'), 'KEY=TOPSECRET');
   });
 });

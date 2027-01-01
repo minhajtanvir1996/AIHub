@@ -1,6 +1,6 @@
 // One group: chat, work board, files and preview, team and rules.
 import { html, useEffect, useRef, useState, db, L, T, num, clock, day, when, member, group, engineOf, engine, jobOf, lastJob, tasksOf, runsNow, waiting, act, go, call, noteText, Icon, open } from './lib.js';
-import { Approval, Avatar, Button, Do, Empty, Progress, Room, State, TaskView, WaitItem, STATES, actText, colorOf, jobState, jobText, memberNow } from './parts.js';
+import { Approval, Avatar, Button, Do, Empty, Progress, Room, State, TaskView, WaitItem, STATES, actText, colorOf, groupState, memberNow } from './parts.js';
 import { TeamAndRules } from './group-form.js';
 
 export function Group({ id, tab = 'chat' }) {
@@ -11,7 +11,7 @@ export function Group({ id, tab = 'chat' }) {
   const tabs = [['chat', L('চ্যাট', 'Chat')], ['board', L('কাজের বোর্ড', 'Work board')], ['files', L('ফাইল আর প্রিভিউ', 'Files and preview')], ['team', L('দল ও নিয়ম', 'Team and rules')]];
   return html`<div class=${`group-page tab-${tab}`}>
     <header class="group-head"><div class="row"><${Avatar} id=${g.managerId} size=${52} crown /><div><p class="hint">${L('ম্যানেজার', 'Manager')}: ${T(member(g.managerId).name)}</p><b>${shown ? shown.title : g.purpose || L('নতুন গ্রুপ', 'New group')}</b></div></div>
-      <div class="row wrap"><${State} s=${jobState(j || shown)} text=${jobText(j || shown)} />${tasks.length > 0 && html`<${Progress} tasks=${tasks} />`}
+      <div class="row wrap"><${State} ...${groupState(g, j || shown)} />${tasks.length > 0 && html`<${Progress} tasks=${tasks} />`}
         ${j && ['running', 'discussing', 'planning', 'finishing'].includes(j.status) && html`<${Do} small icon="stop" run=${() => act(`jobs/${j.id}/stop`)}>${L('এই কাজ থামাও', 'Stop this job')}<//>`}
         ${j && ['paused', 'needs_you'].includes(j.status) && html`<${Do} small kind="main" icon="play" run=${() => act(`jobs/${j.id}/resume`)}>${L('আবার চালাও', 'Go on')}<//><${Do} small icon="x" run=${() => act(`jobs/${j.id}/close`)}>${L('কাজটা বন্ধ', 'Close the job')}<//>`}</div></header>
     <nav class="tabs">${tabs.map(([k, t]) => html`<a href=${`#/group/${id}/${k}`} class=${k === tab ? 'on' : ''} aria-current=${k === tab ? 'page' : null}>${t}</a>`)}</nav>

@@ -1,5 +1,5 @@
 // Building blocks shared by the pages.
-import { html, useEffect, useRef, useState, db, L, T, num, when, clock, since, member, group, engine, engineOf, jobOf, lastJob, tasksOf, runsNow, go, act, Icon, reason, problem, post, toast, errorText, folderText, call, logSubs, isBn, open } from './lib.js';
+import { html, useEffect, useRef, useState, db, waiting, L, T, num, when, clock, since, member, group, engine, engineOf, jobOf, lastJob, tasksOf, runsNow, go, act, Icon, reason, problem, post, toast, errorText, folderText, call, logSubs, isBn, open } from './lib.js';
 
 export const Avatar = ({ id, size = 40, crown, ring }) => { const m = member(id); return html`<span class=${`avatar ${ring ? `ring s-${ring}` : ''}`} style=${{ width: `${size}px`, height: `${size}px` }} title=${`${T(m.name)}, ${T(m.title)}`}><img src=${`avatars/${m.avatar}.svg`} alt=${T(m.name)} />${crown && html`<i class="crown"><${Icon} n="crown" size=${Math.max(12, size * 0.34)} /></i>`}</span>`; };
 
@@ -9,6 +9,14 @@ export const colorOf = (s) => STATES[s]?.[2] || 'grey';
 export const State = ({ s, text }) => html`<span class=${`state s-${colorOf(s)}`}><i></i>${text || L(STATES[s][0], STATES[s][1])}</span>`;
 export const jobState = (j) => ({ planning: 'doing', discussing: 'doing', plan_ready: 'waiting', running: 'doing', finishing: 'doing', paused: 'waiting', needs_you: 'blocked', done: 'done', stopped: 'cancelled' }[j?.status] || 'todo');
 export const jobText = (j) => ({ planning: L('পরিকল্পনা হচ্ছে', 'Planning'), discussing: L('দল কথা বলছে', 'The team is talking'), plan_ready: L('পরিকল্পনা আপনার অপেক্ষায়', 'The plan waits for you'), running: L('কাজ চলছে', 'Working'), finishing: L('রিপোর্ট লেখা হচ্ছে', 'Writing the report'), paused: L('থামানো আছে', 'Paused'), needs_you: L('আটকে, সিদ্ধান্ত লাগবে', 'Stuck, needs your decision'), done: L('শেষ', 'Done'), stopped: L('বন্ধ করা', 'Closed') }[j?.status] || L('কাজ নেই', 'No work'));
+
+/** The state of a whole group: what waits for the boss comes first. */
+export function groupState(g, job) {
+  const w = waiting(g.id);
+  if (w.some((x) => x.type === 'approval')) return { s: 'waiting', text: L('আপনার অনুমতি লাগবে', 'Needs your OK') };
+  if (w.some((x) => x.type === 'question')) return { s: 'waiting', text: L('আপনার উত্তর লাগবে', 'Needs your answer') };
+  return { s: jobState(job), text: jobText(job) };
+}
 
 export const Button = ({ children, icon, kind = 'plain', small, ...p }) => html`<button type="button" class=${`btn ${kind} ${small ? 'small' : ''}`} ...${p}>${icon && html`<${Icon} n=${icon} size=${small ? 16 : 18} />`}${children && html`<span>${children}</span>`}</button>`;
 /** A button that is busy until its work ends, so it can't be pressed twice. */

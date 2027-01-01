@@ -1,6 +1,6 @@
 // The first page: what waits for the boss, what each team is doing, how the AIs are, what got done today.
 import { html, useState, db, L, T, num, clock, since, member, group, engine, jobOf, lastJob, tasksOf, runsNow, waiting, today, Icon, open } from './lib.js';
-import { Avatar, Button, Empty, Progress, Room, State, WaitItem, TaskView, jobState, jobText } from './parts.js';
+import { Avatar, Button, Empty, Progress, Room, State, WaitItem, TaskView, groupState } from './parts.js';
 import { NewGroup } from './group-form.js';
 
 export function headline() {
@@ -16,7 +16,7 @@ function GroupCard({ g }) {
   const j = jobOf(g), shown = j || lastJob(g), tasks = tasksOf(shown);
   const next = j && tasks.find((t) => t.status === 'todo');
   return html`<article class="group-card">
-    <header><div><h3><a href=${`#/group/${g.id}`}>${g.name}</a>${g.demo && html`<span class="tag">${L('ডেমো', 'Demo')}</span>`}</h3><p>${shown ? shown.title : g.purpose}</p></div><${State} s=${jobState(j)} text=${jobText(j)} /></header>
+    <header><div><h3><a href=${`#/group/${g.id}`}>${g.name}</a>${g.demo && html`<span class="tag">${L('ডেমো', 'Demo')}</span>`}</h3><p>${shown ? shown.title : g.purpose}</p></div><${State} ...${groupState(g, j)} /></header>
     <${Room} g=${g} />
     <footer>${tasks.length > 0 ? html`<${Progress} tasks=${tasks} />` : html`<span class="hint">${L(`ম্যানেজার ${T(member(g.managerId).name)}-কে কাজ বলুন`, `Tell ${T(member(g.managerId).name)}, the manager, what to do`)}</span>`}
       ${next && html`<span class="next">${L('এরপর', 'Next')}: ${next.title} <span class="hint">(${T(member(next.owner).name)})</span></span>`}

@@ -1,2 +1,130 @@
-# AIHub
-AIHub
+<p align="center"><img src="web/logo.svg" width="84" alt=""></p>
+<h1 align="center">AI Hub</h1>
+<p align="center"><b>Your own AI office on your own PC. You are the boss, the AIs are the team.</b><br>
+<a href="README.bn.md">বাংলায় পড়ুন</a></p>
+
+![The office: two teams at work](docs/en/today.png)
+
+Open a group, choose its manager, give it a folder, and say what you need. The manager splits the work, the members talk it over in the group chat and take their parts, another AI checks every piece, and you get a report. Claude, ChatGPT, Gemini and Muse work side by side through their own official tools, on the sign-ins you already have.
+
+By Minhajul Abadin, Raven Communication.
+
+## Start it on Windows
+
+1. Install **Node.js LTS** from [nodejs.org](https://nodejs.org/en/download) (version 22.13 or newer).
+2. On this page press **Code**, then **Download ZIP**. Right-click the file and choose **Extract All**.
+3. Open the folder and double-click **start.bat**. The first start needs the internet for about a minute.
+4. AI Hub opens in your browser. Keep the black window open while you work. Closing it stops AI Hub.
+5. Open **AI connections**, press **Open the sign-in window** for Claude, then **Try it**. A green tick means it works.
+
+No AI tool yet? Open a group with **Run with the demo AI** switched on. It needs no sign-in and shows how everything works.
+
+On Linux or macOS run `./start.sh`.
+
+## What a job looks like
+
+![The plan in the group chat](docs/en/chat-plan.png)
+
+1. You write to the manager in your own words. If something important is missing, the manager asks, at most three questions.
+2. The manager splits the work: who does each piece, who checks it, what must be finished first, and what counts as done.
+3. The members answer in the chat. If one objects, the manager decides once more.
+4. You press **OK, start**, change a name in the plan, or write what should be different.
+5. Every member works in a separate copy of your folder. Nobody can break another's work.
+6. A different member checks each piece. If it fails, it goes back with the reasons. After three returns AI Hub stops and asks you.
+7. Work that passed goes into your folder, with a backup. **Undo** brings the old files back.
+8. The manager writes a short report.
+
+![The work board](docs/en/board.png)
+
+## What is in it
+
+- **Today:** what waits for you, what each team is doing right now, and what got done. Every bubble and number comes from real work.
+- **Groups:** as many as you like. Ready-made teams for websites, testing, marketing and PC work, or your own mix. Any member can be the manager, and a deputy steps in when the manager can't answer.
+- **Testing by hand:** give the test team a link. They open it in a built-in browser, press the buttons and fill the forms as a person would, and list what works, what is broken and what was not tested, with pictures. One press sends the problems to another team as work.
+- **Commands:** members may run programs in the folder you gave. Installing, pushing or anything outside the folder asks you first.
+- **Built-in browser:** uses the Chrome or Edge on your PC with its own sign-ins, separate for every group. **I take over** gives you the mouse.
+- **Drafts:** emails and posts are prepared for you to read, change, copy and send yourself.
+- **Files and preview:** what changed, line by line, with undo, and the site on a desktop or phone screen.
+- **When a limit is used up:** the backup AI goes on from the same point, or another member takes over. Without one, the work waits until the limit is back.
+- **Company book:** your services, prices and writing style, written once, followed by every team.
+- **Journal:** who changed what and when, and what you allowed.
+- Bangla and English, day and night colours.
+
+![A test report](docs/en/tests.png)
+
+## The team
+
+Twelve members are ready. Their names are Bangla words that say what they do. You can change each one: name, AI, role, permissions and your own instructions, or make new ones.
+
+| | Member | What it does | Hands |
+|---|---|---|---|
+| <img src="web/avatars/disha.svg" width="76" alt="Disha"> | **Disha** (দিশা)<br>Manager | Listens to the boss, splits the job into small pieces, decides who does what, and ends with a one-page report. | files |
+| <img src="web/avatars/tuli.svg" width="76" alt="Tuli"> | **Tuli** (তুলি)<br>UI/UX designer | Decides colours, type, spacing and layout so that things look good and are easy to use, on phones first. | files, commands |
+| <img src="web/avatars/rup.svg" width="76" alt="Rup"> | **Rup** (রূপ)<br>Front-end developer | Builds what people see and press: pages, menus, forms and buttons, working on phones and computers. | files, commands |
+| <img src="web/avatars/bhit.svg" width="76" alt="Bhit"> | **Bhit** (ভিত)<br>Back-end developer | Builds what works behind the page: servers, databases, sign-in, rules and calculations. | files, commands |
+| <img src="web/avatars/nirikh.svg" width="76" alt="Nirikh"> | **Nirikh** (নিরিখ)<br>Tester | Opens the site and tries every button and form as a person would, then writes down what works and what does not, with pictures. | files, commands, browser |
+| <img src="web/avatars/prohori.svg" width="76" alt="Prohori"> | **Prohori** (প্রহরী)<br>Code and security checker | Reads other members' code for bugs and holes, runs it, then passes it or sends it back with reasons. | files, commands |
+| <img src="web/avatars/sondhan.svg" width="76" alt="Sondhan"> | **Sondhan** (সন্ধান)<br>Researcher and lead finder | Searches the web for possible clients, markets and facts, and keeps a source link beside each one. | files, web |
+| <img src="web/avatars/kolom.svg" width="76" alt="Kolom"> | **Kolom** (কলম)<br>Writer | Writes texts for websites, posts and ads in the style of the company book, in Bangla and English. | files |
+| <img src="web/avatars/chithi.svg" width="76" alt="Chithi"> | **Chithi** (চিঠি)<br>Email writer | Writes a separate email draft for each possible client. Sending stays with the boss. | files |
+| <img src="web/avatars/chhobi.svg" width="76" alt="Chhobi"> | **Chhobi** (ছবি)<br>Graphic designer | Draws posters, banners and icons as SVG and HTML. Does not make photos. | files, commands |
+| <img src="web/avatars/hishab.svg" width="76" alt="Hishab"> | **Hishab** (হিসাব)<br>Data analyst | Works through lists, sales and ad numbers and says in simple words what is going on. | files, commands |
+| <img src="web/avatars/sohayok.svg" width="76" alt="Sohayok"> | **Sohayok** (সহায়ক)<br>PC helper | Does everyday jobs in the folder the boss gave: sorting and renaming files, small scripts, converting lists. | files, commands, web |
+
+## The AIs
+
+| AI | Tool it runs through | What it can do here |
+|---|---|---|
+| Claude | [Claude Code](https://code.claude.com/docs) | files, commands, web, browser |
+| ChatGPT | [Codex](https://learn.chatgpt.com/docs/non-interactive-mode) | files, commands, web, browser |
+| Gemini | [Antigravity CLI](https://antigravity.google/docs/cli/headless/) | files and texts |
+| Muse | Muse Code | files and commands, not confirmed yet |
+
+AI Hub starts the maker's own program on your PC. It never asks for, sees or stores your passwords or sign-in tokens. API keys on your PC are ignored unless you allow them in Settings, so there is no surprise bill. What an AI reads for its work goes to that AI's maker, as it does when you use the tool yourself.
+
+## Safety, built into the code
+
+- The dashboard answers only on this computer, and only to the browser that AI Hub itself opened. The AIs can't press its buttons.
+- A group works only in the folder you picked. Whole drives, your home folder and system folders are refused.
+- `.env` files are kept away from the AIs unless you allow them.
+- With Claude, every command and every file outside the plain reading goes through AI Hub's lock first. Codex runs in its own sandbox.
+- Deleting your files, installing software, going online from a command and opening other sites wait for your press.
+- AI hands stay off social media, email, sign-in and bank pages.
+- Nothing is posted, emailed or paid by an AI.
+- **Stop all** ends the programs themselves, not only the picture on the screen.
+- There is a limit on returns and on AI runs in one job.
+
+This is a lock on the doors, not a prison. An AI that is allowed to run programs in a folder can write a program that does more than it should, and plain Windows does not fence that in. Give groups only folders you have a copy of, and read what you allow.
+
+## Not there yet
+
+- Work that starts by itself at set times.
+- Posting to a Facebook Page or sending email from AI Hub. You copy the draft and send it.
+- Moving the mouse and keyboard of the whole PC.
+- Browser and commands for Gemini, browser for Muse.
+- How much of a plan is left. The makers don't tell other programs, so AI Hub counts only its own use.
+
+## Checked and not checked
+
+Every push is tested on Windows and Linux: the whole path from plan to report, returns, hand-overs, clashes, undo, stop, restart, the lock, and who may reach the dashboard. The real Claude Code program runs in these tests on both, and the real Codex on Linux, with a make-believe model in place of the account. Not checked yet: signed-in accounts, Gemini and Muse with their real programs, Codex on Windows, and Windows 10.
+
+## For developers
+
+No build step. Node.js with `node:sqlite`, a small local web server, Preact with htm, and playwright-core.
+
+```
+npm install
+npm test
+npm run dev
+```
+
+- `server/orchestrator.js`: who works when, checks, returns, hand-overs
+- `server/policy.js`: the lock
+- `server/engines/`: one file for each AI
+- `server/workspace.js`: copies, changes, undo
+- `server/browser.js`, `server/mcp.js`: the browser and AI Hub's own tools
+- `web/`: the dashboard
+
+Your data is in `%LOCALAPPDATA%\AIHub` and never in this folder, so a new version can simply replace the old one.
+
+The avatars are original drawings made for AI Hub. The fonts are Hind Siliguri and Anek Bangla under the SIL Open Font License. No licence has been chosen for the code yet.

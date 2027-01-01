@@ -126,6 +126,28 @@ export async function makeCopy(root, dest, opts) {
   return base;
 }
 
+/**
+ * A copy of the folder for members who only look and talk, such as a manager who plans.
+ * It is kept up to date, so only new and changed files are copied. Keys (.env) never get into it.
+ */
+export function mirror(root, dest, opts) {
+  return oneAtATime(dest, async () => {
+    await fsp.mkdir(dest, { recursive: true });
+    const [want, have] = [await scan(root, { ...opts, hash: false }), await scan(dest, { hash: false, showEnv: true })];
+    for (const rel of Object.keys(have)) if (!want[rel]) await fsp.rm(path.join(dest, rel), { force: true });
+    for (const rel of Object.keys(want)) {
+      const from = path.join(root, rel), to = path.join(dest, rel);
+      const st = await fsp.stat(from).catch(() => null);
+      if (!st) continue;
+      const old = have[rel] && await fsp.stat(to);
+      if (old && old.size === st.size && Math.abs(old.mtimeMs - st.mtimeMs) < 2) continue;
+      await copyTo(from, to);
+      await fsp.utimes(to, st.atime, st.mtime);
+    }
+    return dest;
+  });
+}
+
 /** What one task changed in its copy. */
 export async function changesIn(copy, base, opts) {
   const now = await scan(copy, opts);
