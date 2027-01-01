@@ -459,15 +459,17 @@ async function bring(group, job, task, diff) {
   const dir = workDir(task.id);
   const no = ws.folderProblem(group.folder);
   if (no) return block(group, task, `The work folder can't be used: ${no}`);
-  const conflicts = await ws.conflictsOf(group.folder, task.base, diff);
-  if (conflicts.length) {
+  const clash = async (conflicts) => {
     const clashes = (task.clashes || 0) + 1;
     if (clashes > 3) return block(group, task, `These files keep being changed by someone else: ${conflicts.join(', ')}`);
     task.base = await ws.rebase(group.folder, dir, diff, conflicts, envOpt(group));
     store.patch('task', task.id, { clashes, clash: conflicts, base: task.base });
     note(group.id, 'clash', { title: task.title, member: task.owner, files: conflicts }, { jobId: job.id, taskId: task.id });
     return requeue(task);
-  }
+  };
+  // looked at now, so the boss is not asked about files that change again anyway, and once more when they are written
+  const early = await ws.conflictsOf(group.folder, task.base, diff);
+  if (early.length) return clash(early);
   let keepDeleted = false;
   if (diff.deleted.length) {
     store.patch('task', task.id, { status: 'waiting' });
@@ -482,7 +484,11 @@ async function bring(group, job, task, diff) {
   }
   let changeId = null;
   const count = diff.added.length + diff.changed.length + (keepDeleted ? 0 : diff.deleted.length);
-  if (count) changeId = (await ws.applyChanges({ root: group.folder, copy: dir, diff, keepDeleted, info: { groupId: group.id, jobId: job.id, taskId: task.id, memberId: task.owner, title: task.title } })).id;
+  if (count) {
+    const r = await ws.applyChanges({ root: group.folder, copy: dir, base: task.base, diff, keepDeleted, info: { groupId: group.id, jobId: job.id, taskId: task.id, memberId: task.owner, title: task.title } });
+    if (r.conflicts) return clash(r.conflicts);
+    changeId = r.change.id;
+  }
   for (const d of task.drafts || []) store.put('draft', { id: newId('draft'), groupId: group.id, jobId: job.id, taskId: task.id, memberId: task.owner, type: d.type === 'post' ? 'post' : 'email', to: String(d.to || ''), subject: String(d.subject || ''), body: String(d.body), why: String(d.why || ''), status: 'waiting' });
   store.patch('task', task.id, { status: 'done', doneAt: Date.now(), changeId, base: null, why: '' });
   if (count) note(group.id, 'applied', { title: task.title, count }, { jobId: job.id, taskId: task.id, changeId });

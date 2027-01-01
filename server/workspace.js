@@ -185,9 +185,15 @@ function oneAtATime(key, job) {
   return next;
 }
 
-/** Bring a checked copy into the real folder. The old files are kept first, so it can be undone. */
-export function applyChanges({ root, copy, diff, keepDeleted, info }) {
+/**
+ * Bring a checked copy into the real folder. The old files are kept first, so it can be undone.
+ * The look for clashes and the writing are one step, so two members who finish together can't overwrite each other.
+ * Returns { conflicts } and touches nothing when someone else changed the same files.
+ */
+export function applyChanges({ root, copy, base, diff, keepDeleted, info }) {
   return oneAtATime(root, async () => {
+    const conflicts = await conflictsOf(root, base, diff);
+    if (conflicts.length) return { conflicts };
     const id = newId('change');
     const store1 = path.join(DIRS.backups, id);
     const files = [];
@@ -210,7 +216,7 @@ export function applyChanges({ root, copy, diff, keepDeleted, info }) {
     }
     const change = store.put('change', { id, root, files, undone: false, ...info });
     journal(`${files.length} file(s) changed in ${root}`, { groupId: info.groupId, memberId: info.memberId, taskId: info.taskId, changeId: id });
-    return change;
+    return { change };
   });
 }
 

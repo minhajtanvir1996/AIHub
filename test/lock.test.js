@@ -10,7 +10,7 @@ process.env.AIHUB_DATA = tmp('lockdata');
 const { checkCommand, checkTool, checkSite, checkPress } = await import('../server/policy.js');
 const { readJson } = await import('../server/prompts.js');
 const { limitEnd, errorKind } = await import('../server/engines/index.js');
-const { diffLines } = await import('../server/workspace.js');
+const { applyChanges, changesIn, diffLines, makeCopy } = await import('../server/workspace.js');
 const { hideSecrets } = await import('../server/store.js');
 const { commandFor } = await import('../server/engines/proc.js');
 
@@ -75,6 +75,21 @@ test('answers from the AIs are read even when they are untidy', () => {
   assert.equal(errorKind('You have hit your usage limit'), 'limit');
   assert.equal(errorKind('Not logged in. Please run /login'), 'auth');
   assert.equal(errorKind('segfault'), 'crash');
+});
+test('two members who finish at the same moment can not overwrite each other', async () => {
+  const folder = tmp('race');
+  fs.writeFileSync(path.join(folder, 'a.txt'), 'start');
+  const jobs = [];
+  for (const me of ['one', 'two']) {
+    const copy = path.join(tmp('race-copy'), 'c');
+    const base = await makeCopy(folder, copy, {});
+    fs.writeFileSync(path.join(copy, 'a.txt'), me);
+    jobs.push({ root: folder, copy, base, diff: await changesIn(copy, base, {}), info: {} });
+  }
+  const [r1, r2] = await Promise.all(jobs.map(applyChanges));
+  assert.ok(r1.change);
+  assert.deepEqual(r2.conflicts, ['a.txt']);
+  assert.equal(fs.readFileSync(path.join(folder, 'a.txt'), 'utf8'), 'one');
 });
 test('small helpers', () => {
   assert.deepEqual(diffLines(['a', 'b', 'c'], ['a', 'x', 'c']), [[' ', 'a'], ['-', 'b'], ['+', 'x'], [' ', 'c']]);

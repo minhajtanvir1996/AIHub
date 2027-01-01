@@ -95,9 +95,8 @@ test('two members change the same file: nothing is lost', async () => {
     if (kind === 'work') {
       const me = prompt.includes('YOUR PIECE OF WORK: a') ? 'A' : 'B';
       if (fs.existsSync('shared.txt.aihub-mine')) { fs.writeFileSync('shared.txt', fs.readFileSync('shared.txt', 'utf8') + fs.readFileSync('shared.txt.aihub-mine', 'utf8').replace('start\\n', '')); return { status: 'done', say: 'merged', result: 'r' }; }
-      once('started'); // both must be at work at the same time
-      for (let i = 0; i < 100 && once('started-' + me) < 99 && Number(fs.readFileSync(dir + '/started')) < 2; i++) await new Promise((r) => setTimeout(r, 50));
-      await new Promise((r) => setTimeout(r, 200));
+      fs.writeFileSync(dir + '/started-' + me, ''); // both must be at work at the same time
+      for (let i = 0; i < 200 && !['A', 'B'].every((x) => fs.existsSync(dir + '/started-' + x)); i++) await new Promise((r) => setTimeout(r, 50));
       fs.appendFileSync('shared.txt', me + '\\n');
       return { status: 'done', say: 'ok', result: 'r' };
     }
