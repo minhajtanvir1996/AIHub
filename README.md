@@ -22,6 +22,8 @@ By Minhajul Abadin, Raven Communication.
 
 Closing the window closes AI Hub. If work is going on, it asks whether the work should go on without the window, or stop.
 
+![The installer](docs/installer.png)
+
 ### What Windows will say
 
 The installer is not signed yet. A signature has to be bought, and without one Windows does not know who made the file. So expect this:
