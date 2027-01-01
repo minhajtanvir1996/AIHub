@@ -298,7 +298,7 @@ sealed class Hub : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         KeepSize();
-        if (!ending && e.CloseReason == CloseReason.UserClosing)
+        if (!ending && e.CloseReason != CloseReason.WindowsShutDown && e.CloseReason != CloseReason.ApplicationExitCall)
         {
             e.Cancel = true;
             if (running == 0) { EndAll(); return; }
