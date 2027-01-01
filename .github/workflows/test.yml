@@ -13,8 +13,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm ci --no-fund --no-audit
@@ -35,3 +35,4 @@ jobs:
           Get-Content out.txt | Select-String -NotMatch 'key='
           taskkill /pid $p.Id /T /F | Out-Null
           if (-not $ok) { throw 'AI Hub did not start' }
+          exit 0  # the window may have closed by itself before taskkill reached it
