@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WEB = path.join(ROOT, 'web');
 export const IS_WIN = process.platform === 'win32';
@@ -29,6 +29,9 @@ for (const d of [DATA, ...Object.values(DIRS)]) fs.mkdirSync(d, { recursive: tru
 export const OFFICE_DIR = process.env.AIHUB_OFFICE
   ? path.resolve(process.env.AIHUB_OFFICE)
   : path.join(os.homedir(), 'Documents', 'AI Hub');
+
+// Started by the installed Windows program (installer/AIHub.cs), which shows the window and can open others.
+export const IN_APP = process.env.AIHUB_APP === '1';
 
 export const PORT = Number(process.env.AIHUB_PORT || 4321);
 

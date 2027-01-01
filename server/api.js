@@ -1,7 +1,7 @@
 // Everything the dashboard can ask for or do. Reached only with the boss's own cookie (see index.js).
 import { store, newId, settings, journal } from './store.js';
-import { DEFAULT_GROUP_RULES, IS_WIN, VERSION } from './config.js';
-import { ENGINES, inspect, inspectAll, openSignIn, runEngine } from './engines/index.js';
+import { DEFAULT_GROUP_RULES, IN_APP, IS_WIN, VERSION } from './config.js';
+import { ENGINES, inspect, inspectAll, openInstall, openSignIn, runEngine } from './engines/index.js';
 import { answer } from './approvals.js';
 import { PEOPLE, TEAMS } from './people.js';
 import { cleanMember, fromReady, pattern, planTeam, sameName, saveTeam } from './members.js';
@@ -18,8 +18,8 @@ const taskView = (t) => ({ ...t, base: undefined });
 function state() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return {
-    version: VERSION, windows: IS_WIN, settings: settings(), book: store.get('book', 'main') || { id: 'main' },
-    engines: Object.keys(ENGINES).map((id) => store.get('engine', id)).filter(Boolean).map((e) => ({ ...e, install: ENGINES[e.id]?.install, canOpenSignIn: IS_WIN && !!ENGINES[e.id]?.signInArgs })),
+    version: VERSION, windows: IS_WIN, app: IN_APP, settings: settings(), book: store.get('book', 'main') || { id: 'main' },
+    engines: Object.keys(ENGINES).map((id) => store.get('engine', id)).filter(Boolean).map((e) => ({ ...e, install: ENGINES[e.id]?.install, source: ENGINES[e.id]?.source, canInstall: IS_WIN && !!ENGINES[e.id]?.install?.win, canOpenSignIn: IS_WIN && !!ENGINES[e.id]?.signInArgs })),
     members: store.list('member'), groups: store.list('group'), jobs: last('job', 300), tasks: last('task', 1500).map(taskView), messages: last('message', 1500),
     runs: last('run', 600), approvals: last('approval', 300), changes: last('change', 300), reports: last('report', 100), drafts: last('draft', 300),
     browsers: store.list('browser'), services: store.list('service'), journal: last('journal', 300), teams: TEAMS, savedTeams: store.list('team'), defaultRules: DEFAULT_GROUP_RULES,
@@ -55,7 +55,12 @@ function groupFields(b, old = {}) {
 /** A group's team without its ids, ready to be used for another group. */
 const teamPattern = (g) => ({ members: g.memberIds.map((id) => ({ key: id, ...pattern(store.get('member', id)) })), managerKey: g.managerId, deputyKey: g.deputyId || '' });
 
+let quit = () => {};
+export const onQuit = (fn) => { quit = fn; };
+
 const routes = {
+  // the answer goes out first
+  'POST quit': () => { setTimeout(quit, 150); },
   'GET state': () => ({ data: state() }),
   'GET folders': (_, __, q) => ({ data: ws.browse(q.get('path') || '') }),
   'POST settings': (b) => {
@@ -168,6 +173,8 @@ const routes = {
   },
 
   'POST engines/check': async () => { await inspectAll(); },
+  // only after the boss has seen what it is and pressed the button
+  'POST engines/:id/install': (b, [id]) => (b.seen === true && openInstall(id) ? {} : bad('by_hand')),
   'POST engines/:id/sign-in': (_, [id]) => (openSignIn(id) ? {} : bad('by_hand')),
   // a tiny real question: the only sure way to know that a tool works here
   'POST engines/:id/try': async (_, [id]) => {

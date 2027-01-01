@@ -1,7 +1,7 @@
 // Gemini, through the installed Antigravity CLI (agy). It uses the boss's own sign-in.
 // Run from another program it can't stop to ask, and it refuses shell commands by itself, so it gets files and words only.
 import { IS_WIN } from '../config.js';
-import { cleanEnv, runLines } from './proc.js';
+import { askOnce, cleanEnv, runLines } from './proc.js';
 
 export function argsFor({ mode, model }) {
   const a = ['--input-format', 'stream-json', '--output-format', 'stream-json', '--disable-slash-commands', '--mode', mode === 'talk' ? 'plan' : 'accept-edits'];
@@ -13,8 +13,13 @@ export function argsFor({ mode, model }) {
 export default {
   name: 'Gemini', maker: 'Google', bin: 'agy',
   caps: { files: true, run: false, web: true, browser: false },
+  source: 'antigravity.google',
   install: { win: 'irm https://antigravity.google/cli/install.ps1 | iex', other: 'curl -fsSL https://antigravity.google/cli/install.sh | bash' },
-  signInArgs: [],
+  signInArgs: ['login'],
+  async signedIn(bin) {
+    const r = await askOnce(bin, ['login', '--status']);
+    return r.code === 0 ? true : /not (signed|logged) in|no (saved|valid|active)/i.test(r.out) ? false : null;
+  },
   async run({ bin, mode, cwd, prompt, model, signal, clock, onEvent }) {
     let result = null, text = '';
     const r = await runLines({

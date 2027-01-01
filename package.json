@@ -1,6 +1,6 @@
 {
   "name": "aihub",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "AI Hub: your own AI office on your PC. Groups of AIs with a manager plan, build, test and report, and you stay the boss.",
   "author": "Minhajul Abadin, Raven Communication",
   "private": true,

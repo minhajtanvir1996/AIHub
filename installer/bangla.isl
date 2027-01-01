@@ -1,0 +1,51 @@
+﻿; Bangla words for the pages that this installer shows. Everything else comes from Default.isl.
+[LangOptions]
+LanguageName=বাংলা
+LanguageID=$0845
+LanguageCodePage=0
+DialogFontName=Nirmala UI
+DialogFontSize=10
+WelcomeFontName=Nirmala UI
+
+[Messages]
+SetupAppTitle=ইনস্টল
+SetupWindowTitle=%1 ইনস্টল
+UninstallAppTitle=আনইনস্টল
+UninstallAppFullTitle=%1 আনইনস্টল
+InformationTitle=তথ্য
+ConfirmTitle=নিশ্চিত করুন
+ErrorTitle=সমস্যা
+SelectLanguageTitle=ভাষা বাছুন
+SelectLanguageLabel=ইনস্টলের সময় কোন ভাষা দেখাব?
+ButtonBack=< &পেছনে
+ButtonNext=&এগোন >
+ButtonInstall=&ইনস্টল করুন
+ButtonOK=ঠিক আছে
+ButtonCancel=বাতিল
+ButtonYes=&হ্যাঁ
+ButtonNo=&না
+ButtonFinish=&শেষ
+ExitSetupTitle=ইনস্টল বন্ধ করবেন?
+ExitSetupMessage=ইনস্টল শেষ হয়নি। এখন বন্ধ করলে AI Hub বসবে না।%n%nপরে আবার ফাইলটা চালিয়ে ইনস্টল করা যাবে।%n%nবন্ধ করব?
+WizardSelectTasks=ইনস্টলের আগে
+SelectTasksDesc=AI Hub-এর আইকন কোথায় রাখব?
+SelectTasksLabel2=পছন্দ করুন, তারপর ইনস্টল চাপুন। অ্যাডমিন লাগে না, আর কিছু আলাদা ইনস্টল করতে হয় না।
+WizardPreparing=তৈরি হচ্ছে
+PreparingDesc=ইনস্টলের প্রস্তুতি চলছে।
+WizardInstalling=ইনস্টল হচ্ছে
+InstallingLabel=AI Hub আপনার পিসিতে বসছে, একটু অপেক্ষা করুন।
+FinishedHeadingLabel=AI Hub তৈরি
+FinishedLabelNoIcons=AI Hub আপনার পিসিতে বসে গেছে।
+FinishedLabel=AI Hub আপনার পিসিতে বসে গেছে। Start মেনুতে AI Hub লিখলেই পাবেন।
+ClickFinish=শেষ চাপলে এই জানালা বন্ধ হবে।
+StatusExtractFiles=ফাইল বসছে...
+StatusCreateIcons=আইকন তৈরি হচ্ছে...
+StatusRollback=আগের অবস্থায় ফেরানো হচ্ছে...
+StatusClosingApplications=AI Hub বন্ধ হচ্ছে...
+ConfirmUninstall=AI Hub মুছে ফেলবেন?
+StatusUninstalling=AI Hub মোছা হচ্ছে...
+UninstallStatusLabel=AI Hub আপনার পিসি থেকে মোছা হচ্ছে, একটু অপেক্ষা করুন।
+UninstalledAll=AI Hub মোছা হয়ে গেছে।
+WizardUninstalling=মোছার অবস্থা
+WindowsVersionNotSupported=এই Windows-এ AI Hub চলে না। Windows 10 বা 11 লাগবে।
+OnlyOnTheseArchitectures=AI Hub-এর জন্য ৬৪ বিটের Windows লাগবে।

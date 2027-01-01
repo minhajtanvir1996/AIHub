@@ -3,12 +3,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { DATA, DIRS, IS_WIN, PORT, ROOT, VERSION, WEB } from './config.js';
-import { bus, store } from './store.js';
+import { DATA, DIRS, IN_APP, PORT, ROOT, VERSION, WEB } from './config.js';
+import { bus, settings, store } from './store.js';
 import { seed } from './people.js';
 import { upgrade } from './upgrade.js';
-import { api } from './api.js';
+import { api, onQuit } from './api.js';
+import { openInBrowser, tellApp } from './desk.js';
 import { handleMcp } from './mcp.js';
 import { inspectAll } from './engines/index.js';
 import { killAll } from './engines/proc.js';
@@ -17,7 +17,7 @@ import { expireOld } from './approvals.js';
 import { recover, stopAll } from './orchestrator.js';
 
 globalThis.AIHUB_PORT = PORT;
-const taken = () => { console.error(`\n  AI Hub is already running, or another program uses port ${PORT}.\n  Close the other AI Hub window first.\n`); process.exit(1); };
+const taken = () => { console.error(`\n  AI Hub is already running, or another program uses port ${PORT}.\n  Close the other AI Hub window first.\n`); process.exit(3); };
 // before anything is changed: an AI Hub that is still open works on the same data
 await new Promise((free) => { const s = http.createServer().once('error', (e) => (e.code === 'EADDRINUSE' ? taken() : free())).listen(PORT, '127.0.0.1', () => s.close(free)); });
 seed();
@@ -66,7 +66,8 @@ const listeners = new Set();
 bus.on('change', (e) => { const line = `data: ${JSON.stringify(e)}\n\n`; for (const r of listeners) r.write(line); });
 setInterval(() => { for (const r of listeners) r.write(': \n\n'); }, 20000).unref();
 
-const CLOSED = `<!doctype html><meta charset="utf-8"><title>AI Hub</title><body style="font:18px/1.6 system-ui;max-width:34em;margin:15vh auto;padding:0 20px"><h1>AI Hub</h1><p>এই ঠিকানাটা আপনার জন্য তালা দেওয়া। AI Hub-এর কালো জানালায় যে ঠিকানাটা লেখা আছে, সেটা খুলুন, বা <b>start.bat</b> আবার চালান।</p><p>This address is locked. Open the address written in the AI Hub window, or run <b>start.bat</b> again.</p>`;
+const showKey = () => (IN_APP ? tellApp({ do: 'show', url: `${ORIGIN}/?key=${key}` }) : null);
+const CLOSED = `<!doctype html><meta charset="utf-8"><title>AI Hub</title><body style="font:18px/1.6 system-ui;max-width:34em;margin:15vh auto;padding:0 20px"><h1>AI Hub</h1><p>এই ঠিকানাটা আপনার জন্য তালা দেওয়া। ডেস্কটপের <b>AI Hub</b> আইকনে ডাবল ক্লিক করুন। start.bat দিয়ে চালালে কালো জানালায় লেখা ঠিকানাটা খুলুন।</p><p>This address is locked. Double-click the <b>AI Hub</b> icon on your desktop. If you use start.bat, open the address written in its window.</p>`;
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -79,7 +80,7 @@ const server = http.createServer(async (req, res) => {
       const given = Buffer.from(hash(url.searchParams.get('key'))), real = Buffer.from(hash(key));
       if (!crypto.timingSafeEqual(given, real)) return res.writeHead(403, { ...SAFE, 'Content-Type': TYPES['.html'] }).end(CLOSED);
       key = crypto.randomBytes(18).toString('base64url');
-      console.log(`  Opened. To open it in another browser:  ${ORIGIN}/?key=${key}\n`);
+      if (!IN_APP) console.log(`  Opened. To open it in another browser:  ${ORIGIN}/?key=${key}\n`);
       const token = crypto.randomBytes(32).toString('base64url');
       store.patch('meta', 'sessions', { list: [...sessions().list, hash(token)].slice(-12) });
       return res.writeHead(302, { ...SAFE, Location: '/', 'Set-Cookie': `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` }).end();
@@ -118,13 +119,31 @@ server.on('error', (e) => {
 });
 server.listen(PORT, '127.0.0.1', () => {
   const address = `${ORIGIN}/?key=${key}`;
-  console.log(`\n  AI Hub ${VERSION} is running.\n\n  Open:  ${address}\n\n  Data:  ${DATA}\n  Keep this window open while you work. Close it to stop AI Hub.\n`);
+  if (IN_APP) { console.log(`AI Hub ${VERSION} is running. Data: ${DATA}`); tellBusy(); showKey(); } else console.log(`\n  AI Hub ${VERSION} is running.\n\n  Open:  ${address}\n\n  Data:  ${DATA}\n  Keep this window open while you work. Close it to stop AI Hub.\n`);
   if (process.argv.includes('--open')) openInBrowser(address);
   inspectAll().catch(() => {});
 });
-function openInBrowser(address) {
-  const [c, a] = IS_WIN ? ['cmd', ['/c', 'start', '', address]] : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
-  spawn(c, a, { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
+// ---- the installed program ----
+// It reads what is going on from our lines and answers with a word: "show" for a new address, "quit" to end everything.
+let told = '';
+function tellBusy() {
+  const s = settings();
+  const now = { do: 'state', running: store.list('run', (r) => r.status === 'running').length, waiting: store.list('approval', (a) => a.status === 'pending').length + store.list('job', (x) => x.status === 'plan_ready').length, lang: s.lang, theme: s.theme };
+  if (JSON.stringify(now) !== told) { told = JSON.stringify(now); tellApp(now); }
+}
+if (IN_APP) {
+  let t = null;
+  bus.on('change', () => { t ??= setTimeout(() => { t = null; tellBusy(); }, 250); });
+  let buf = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (d) => {
+    buf += d;
+    const lines = buf.split(/\r?\n/);
+    buf = lines.pop();
+    for (const l of lines) { if (l.includes('quit')) goodbye(); else if (l.includes('show')) showKey(); }
+  });
+  process.stdin.on('end', () => goodbye()); // the program is gone
+  process.stdin.on('error', () => goodbye());
 }
 
 let closing = false;
@@ -140,3 +159,4 @@ async function goodbye() {
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(s, goodbye);
 process.on('uncaughtException', (e) => console.error('AI Hub error:', e));
 process.on('unhandledRejection', (e) => console.error('AI Hub error:', e));
+onQuit(goodbye);

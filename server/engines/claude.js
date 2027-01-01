@@ -39,6 +39,7 @@ export function describeTool(name, input = {}) {
 export default {
   name: 'Claude', maker: 'Anthropic', bin: 'claude',
   caps: { files: true, run: true, web: true, browser: true },
+  source: 'claude.ai',
   install: { win: 'irm https://claude.ai/install.ps1 | iex', other: 'curl -fsSL https://claude.ai/install.sh | bash' },
   signInArgs: ['auth', 'login'],
   async tooOld(bin) {

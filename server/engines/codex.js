@@ -18,7 +18,8 @@ const short = (s, n = 140) => { const t = String(s ?? '').replace(/\s+/g, ' ').t
 export default {
   name: 'ChatGPT', maker: 'OpenAI', bin: 'codex',
   caps: { files: true, run: true, web: true, browser: true },
-  install: { win: 'npm install -g @openai/codex', other: 'npm install -g @openai/codex' },
+  source: 'chatgpt.com',
+  install: { win: 'irm https://chatgpt.com/codex/install.ps1 | iex', bypass: true, other: 'npm install -g @openai/codex' },
   signInArgs: ['login'],
   async signedIn(bin) {
     const r = await askOnce(bin, ['login', 'status']);

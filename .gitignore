@@ -4,3 +4,6 @@ data/
 .DS_Store
 Thumbs.db
 .env
+installer/tmp/
+installer/stage/
+installer/out/

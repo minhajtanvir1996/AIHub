@@ -14,6 +14,7 @@ export default {
   caps: { files: true, run: true, web: false, browser: false },
   // it has no look-only mode that we know of, so talk runs start in an empty folder
   talkInEmptyFolder: true,
+  source: 'dev.meta.ai',
   install: { win: 'irm https://dev.meta.ai/install.ps1 | iex', other: 'curl -fsSL https://dev.meta.ai/install.sh | sh' },
   signInArgs: [],
   async run({ bin, cwd, prompt, model, runDir, signal, clock, onEvent }) {

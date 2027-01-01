@@ -1,0 +1,54 @@
+name: Windows installer
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci --no-fund --no-audit
+      - name: Build AIHub-Setup.exe
+        shell: pwsh
+        run: installer/build.ps1
+      - name: The real version 0.2.0, for the update test
+        shell: pwsh
+        run: |
+          git worktree add ../old 12df3cae23313b42d2243501e3b7726397b23f35
+          cd ../old; npm ci --no-fund --no-audit
+      - name: Install, run, update, remove
+        shell: pwsh
+        run: test/windows/installer.ps1 (Resolve-Path installer/out/AIHub-Setup.exe) (Resolve-Path ../old) "$pwd\pictures"
+      - name: The installer by hand
+        shell: pwsh
+        run: test/windows/wizard.ps1 (Resolve-Path installer/out/AIHub-Setup.exe) "$pwd\pictures"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: pictures, path: pictures, retention-days: 7 }
+      - uses: actions/upload-artifact@v5
+        with: { name: installer, path: installer/out, retention-days: 7 }
+
+  # A tag like v0.3.0 puts the tested file on the Releases page.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: installer, path: out }
+      - env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$TAG"
+          (cd out && sha256sum -c AIHub-Setup.exe.sha256)
+          { cat installer/release-notes.md; echo; echo "SHA-256: \`$(cut -d' ' -f1 out/AIHub-Setup.exe.sha256)\`"; } > notes.md
+          gh release create "$TAG" out/AIHub-Setup.exe out/AIHub-Setup.exe.sha256 --title "AI Hub ${TAG#v}" --notes-file notes.md --verify-tag

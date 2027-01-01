@@ -1,5 +1,5 @@
 // The other pages: all work, permissions, tests, drafts, people, AI connections, browser, company book, journal, settings.
-import { html, useState, db, L, T, num, when, clock, since, member, group, engine, runsNow, pending, tasksOf, jobOf, waiting, today, act, go, Icon, open, reason, problem } from './lib.js';
+import { html, useState, db, L, T, num, when, clock, since, member, group, engine, runsNow, pending, tasksOf, jobOf, waiting, today, act, go, Icon, open, reason, problem, toast } from './lib.js';
 import { Approval, Avatar, Button, Check, Do, Empty, Field, Modal, RunLog, State, TaskView, WaitItem, actText, copyText, memberNow, colorOf } from './parts.js';
 import { Board } from './group.js';
 import { engineState } from './home.js';
@@ -100,21 +100,45 @@ function EditPerson({ m, close }) {
 }
 
 // ---- AI connections ----
-const SIGN = { claude: 'claude auth login', codex: 'codex login', gemini: 'agy', muse: 'muse' };
-const WHO = () => ({ claude: L('Claude Pro, Max বা Team প্ল্যানের সাইন ইনেই চলে।', 'Runs on the sign-in of your Claude Pro, Max or Team plan.'), codex: L('ChatGPT-র যে প্ল্যানে Codex আছে, সেই সাইন ইনে চলে।', 'Runs on the sign-in of a ChatGPT plan that includes Codex.'), gemini: L('Antigravity-র সাইন ইনে চলে। ফাইল আর লেখার কাজ পারে। কমান্ড আর ব্রাউজার এখনো না।', 'Runs on your Antigravity sign-in. Does files and texts. No commands or browser yet.'), muse: L('Muse-এর প্ল্যানের সাইন ইন এভাবে চলে কি না নিশ্চিত না। "চালিয়ে দেখুন" চাপলে বোঝা যাবে।', 'It is not certain that a Muse plan sign-in works this way. Press "Try it" to find out.') });
+const SIGN = { claude: 'claude auth login', codex: 'codex login', gemini: 'agy login', muse: 'muse' };
+const WHO = () => ({
+  claude: L('Claude-এর Pro, Max, Ultra বা Team প্ল্যান লাগে। বিনা পয়সার অ্যাকাউন্টে চলে না।', 'Needs a Claude Pro, Max, Ultra or Team plan. The free account does not work.'),
+  codex: L('ChatGPT-র যে প্ল্যানে Codex আছে, সেটা লাগে, যেমন Plus বা Pro।', 'Needs a ChatGPT plan that includes Codex, such as Plus or Pro.'),
+  gemini: L('আপনার Google অ্যাকাউন্টে চলে। ফাইল আর লেখার কাজ পারে, কমান্ড আর ব্রাউজার এখনো না।', 'Runs on your Google account. Does files and texts. No commands or browser yet.'),
+  muse: L('Meta-র অ্যাকাউন্টে চলে। প্ল্যানের সাইন ইন এখানে চলে কি না নিশ্চিত না, তৃতীয় ধাপে বোঝা যাবে।', 'Runs on your Meta account. It is not certain that a plan sign-in works here. Step three tells.'),
+});
+const TOOL = { claude: 'Claude Code', codex: 'Codex', gemini: 'Antigravity CLI', muse: 'Muse Code' };
+const SIGN_HOW = () => ({
+  claude: L('ব্রাউজারে Claude-এর পাতা খুলবে। আপনার অ্যাকাউন্টে ঢুকে অনুমতি দিন।', 'Your browser opens a page of Claude. Sign in to your account and allow it.'),
+  codex: L('ব্রাউজারে ChatGPT-র পাতা খুলবে। আপনার অ্যাকাউন্টে ঢুকে অনুমতি দিন।', 'Your browser opens a page of ChatGPT. Sign in to your account and allow it.'),
+  gemini: L('ব্রাউজারে Google-এর পাতা খুলবে। আপনার অ্যাকাউন্টটা বেছে নিন।', 'Your browser opens a page of Google. Choose your account.'),
+  muse: L('একটা কালো জানালা খুলবে। সেখানে "Sign in with your browser" বাছুন।', 'A black window opens. Choose "Sign in with your browser" in it.'),
+});
+
+/** Three steps per AI, and only the step that is next is open. */
+function EngineCard({ e }) {
+  const [ask, setAsk] = useState(false);
+  const runs = db.runs.filter((r) => r.engine === e.id && today(r.startedAt)), now = runs.filter((r) => r.status === 'running').length;
+  const sum = (k) => runs.reduce((n, r) => n + (r.usage?.[k] || 0), 0), cmd = db.windows ? e.install?.win : e.install?.other;
+  const here = e.state !== 'missing', signed = here && (e.signedIn === true || e.state === 'ready'), works = signed && !!e.lastOk && e.tried !== 'failed';
+  const next = !here || e.state === 'old' ? 1 : !signed && e.state === 'signed_out' ? 2 : 3;
+  const step = (n, done, title, body) => html`<li class=${done ? 'done' : n === next ? 'next' : ''}><i>${done ? html`<${Icon} n="check" size=${17} />` : num(n)}</i><div><b>${title}</b>${(n === next || (n === 2 && here && !signed)) && !(done && n !== 3) && body}</div></li>`;
+  const line = (c) => html`<div class="cmd"><code>${c}</code><button aria-label=${L('কপি', 'Copy')} onClick=${() => copyText(c)}><${Icon} n="copy" size=${17} /></button></div>`;
+  return html`<section class="panel engine"><header class="head"><div><h2>${e.name}</h2><small>${e.maker}${e.version ? `, ${L('সংস্করণ', 'version')} ${e.version}` : ''}</small></div>${engineState(e, now)}</header><p>${WHO()[e.id]}</p>
+    <ol class="stairs">
+      ${step(1, here && e.state !== 'old', e.state === 'old' ? L(`${TOOL[e.id]} আপডেট করা`, `Update ${TOOL[e.id]}`) : L(`${TOOL[e.id]} ইনস্টল`, `Install ${TOOL[e.id]}`), e.state === 'old' ? html`<p>${L('টুলটা পুরোনো। PowerShell-এ এটা চালান:', 'The tool is too old. Run this in PowerShell:')}</p>${line('claude update')}` : e.canInstall ? html`<p>${L('আগে দেখবেন কী ইনস্টল হবে, তারপর ঠিক করবেন।', 'First you see what gets installed, then you decide.')}</p><${Button} kind="main" icon="down" onClick=${() => setAsk(true)}>${L('দেখি কী ইনস্টল হবে', 'Show what gets installed')}<//>` : html`<p>${L('টার্মিনাল খুলে এই লাইনটা চালান:', 'Run this line in a terminal:')}</p>${line(cmd)}`)}
+      ${step(2, signed, L('আপনার অ্যাকাউন্টে সাইন ইন', 'Sign in to your account'), html`<p>${SIGN_HOW()[e.id]} ${L('শেষ হলে এখানে নিজেই টিক পড়বে।', 'The tick here comes by itself.')}</p>${e.canOpenSignIn ? html`<${Do} kind=${next === 2 ? 'main' : 'plain'} icon="plug" run=${() => act(`engines/${e.id}/sign-in`)}>${L('সাইন ইনের জানালা খুলুন', 'Open the sign-in window')}<//>` : line(SIGN[e.id])}`)}
+      ${step(3, works, L('একবার চালিয়ে দেখা', 'Try it once'), html`<p>${L('একটা ছোট্ট প্রশ্ন পাঠায়। আপনার প্ল্যানের লিমিট থেকে সামান্য কাটে।', 'Sends one tiny question and uses a little of your plan\'s limit.')}</p><${Do} kind=${works ? 'plain' : 'main'} icon="play" run=${() => act(`engines/${e.id}/try`)}>${L('চালিয়ে দেখুন', 'Try it')}<//>`)}
+    </ol>
+    ${e.tried === 'ok' && html`<p class="good"><${Icon} n="check" size=${17} /> ${L('উত্তর দিয়েছে', 'It answered')}${e.lastOk ? `, ${when(e.lastOk)}` : ''}</p>`}${e.tried === 'failed' && html`<p class="alarm">${problem(e.tryError)}</p>`}
+    ${here && html`<dl class="use"><div><dt>${L('আজ চলেছে', 'Runs today')}</dt><dd>${num(runs.length)}</dd></div><div><dt>${L('আজ টোকেন', 'Tokens today')}</dt><dd>${num(sum('in') + sum('out'))}</dd></div><div><dt>${L('গ্রুপে সদস্য', 'Members in groups')}</dt><dd>${num(db.members.filter((m) => m.groupId && !m.left && m.engine === e.id).length)}</dd></div></dl>`}
+    ${ask && html`<${Modal} title=${L(`${TOOL[e.id]} ইনস্টল করবেন?`, `Install ${TOOL[e.id]}?`)} close=${() => setAsk(false)} foot=${html`<${Do} kind="main" icon="down" run=${async () => { await act(`engines/${e.id}/install`, { seen: true }); setAsk(false); toast(L('নীল বা কালো একটা জানালা খুলেছে। শেষ হলে এখানে নিজেই টিক পড়বে।', 'A window has opened. The tick here comes by itself when it is done.')); }}>${L('হ্যাঁ, ইনস্টল করো', 'Yes, install it')}<//><${Button} onClick=${() => setAsk(false)}>${L('থাক', 'Not now')}<//>`}>
+      <dl class="facts"><dt>${L('কী', 'What')}</dt><dd>${L(`${TOOL[e.id]}, ${e.maker}-এর নিজের টুল। AI Hub এটা বদলায় না।`, `${TOOL[e.id]}, ${e.maker}'s own tool. AI Hub does not change it.`)}</dd><dt>${L('কোথা থেকে', 'From')}</dt><dd>${L(`${e.maker}-এর নিজের সাইট ${e.source}`, `${e.maker}'s own site, ${e.source}`)}</dd><dt>${L('কীভাবে', 'How')}</dt><dd>${L('একটা PowerShell জানালা খুলে এই লাইনটা চলবে:', 'A PowerShell window opens and runs this line:')}<div class="cmd"><code>${cmd}</code></div></dd><dt>${L('মনে রাখবেন', 'Good to know')}</dt><dd>${L(`টুলটা ব্যবহার করলে ${e.maker}-এর শর্ত মানতে হয়। AI Hub মুছলেও টুলটা থেকে যায়।`, `The terms of ${e.maker} apply to the tool. It stays when AI Hub is removed.`)}</dd></dl><//>`}</section>`;
+}
 export function Connections() {
-  return html`<p class="lead">${L('AI Hub আপনার পাসওয়ার্ড নেয় না। প্রতিটা কোম্পানির নিজের টুল এই পিসিতে একবার ইনস্টল আর সাইন ইন করা থাকলেই হয়।', 'AI Hub never takes your password. Each maker\'s own tool only has to be installed and signed in once on this computer.')}</p>
+  return html`<p class="lead">${L('প্রতিটা AI তিন ধাপে চালু হয়: ইনস্টল, সাইন ইন, চালিয়ে দেখা। একটা চালু হলেই কাজ শুরু করা যায়। AI Hub আপনার পাসওয়ার্ড দেখে না।', 'Each AI takes three steps: install, sign in, try. One AI is enough to start. AI Hub never sees your password.')}</p>
     <div class="row"><${Do} icon="back" run=${() => act('engines/check')}>${L('সব আবার দেখো', 'Check all again')}<//></div>
-    <div class="engines">${db.engines.filter((e) => e.id !== 'demo').map((e) => {
-      const runs = db.runs.filter((r) => r.engine === e.id && today(r.startedAt)), now = runs.filter((r) => r.status === 'running').length;
-      const sum = (k) => runs.reduce((n, r) => n + (r.usage?.[k] || 0), 0), cmd = db.windows ? e.install?.win : e.install?.other, ps = /^irm/.test(cmd || '');
-      return html`<section class="panel engine"><header class="head"><div><h2>${e.name}</h2><small>${e.maker}${e.version ? `, ${L('সংস্করণ', 'version')} ${e.version}` : ''}</small></div>${engineState(e, now)}</header><p>${WHO()[e.id]}</p>
-        ${e.state === 'missing' && html`<ol class="steps"><li>${ps ? L('Start মেনুতে PowerShell লিখে খুলুন, এই লাইনটা বসিয়ে Enter চাপুন:', 'Open PowerShell from the Start menu, paste this line and press Enter:') : L('টার্মিনাল খুলে এই লাইনটা চালান:', 'Run this line in a terminal:')}<div class="cmd"><code>${cmd}</code><button aria-label=${L('কপি', 'Copy')} onClick=${() => copyText(cmd)}><${Icon} n="copy" size=${17} /></button></div></li><li>${L('শেষ হলে AI Hub বন্ধ করে আবার চালু করুন।', 'When it is done, close AI Hub and start it again.')}</li></ol>`}
-        ${e.state === 'old' && html`<p class="alarm">${L('টুলটা পুরোনো। PowerShell-এ এটা চালান:', 'The tool is too old. Run this in PowerShell:')} <code>claude update</code></p>`}
-        ${!['missing', 'old'].includes(e.state) && html`<div class="row wrap">${e.canOpenSignIn ? html`<${Do} icon="plug" kind=${e.state === 'signed_out' ? 'main' : 'plain'} run=${() => act(`engines/${e.id}/sign-in`)}>${L('সাইন ইনের জানালা খুলুন', 'Open the sign-in window')}<//>` : e.state === 'signed_out' && html`<div class="cmd"><code>${SIGN[e.id]}</code></div>`}<${Do} icon="play" kind=${e.state === 'unknown' ? 'main' : 'plain'} run=${() => act(`engines/${e.id}/try`)}>${L('চালিয়ে দেখুন', 'Try it')}<//></div><p class="hint">${L('"চালিয়ে দেখুন" একটা ছোট্ট প্রশ্ন পাঠায়, আপনার লিমিট থেকে সামান্য কাটে।', '"Try it" sends one tiny question and uses a little of your limit.')}</p>`}
-        ${e.tried === 'ok' && html`<p class="good"><${Icon} n="check" size=${17} /> ${L('উত্তর দিয়েছে', 'It answered')}${e.lastOk ? `, ${when(e.lastOk)}` : ''}</p>`}${e.tried === 'failed' && html`<p class="alarm">${problem(e.tryError)}</p>`}
-        <dl class="use"><div><dt>${L('আজ চলেছে', 'Runs today')}</dt><dd>${num(runs.length)}</dd></div><div><dt>${L('আজ টোকেন', 'Tokens today')}</dt><dd>${num(sum('in') + sum('out'))}</dd></div><div><dt>${L('গ্রুপে সদস্য', 'Members in groups')}</dt><dd>${num(db.members.filter((m) => m.groupId && !m.left && m.engine === e.id).length)}</dd></div></dl></section>`;
-    })}</div><p class="hint">${L('প্ল্যানের কত বাকি, সেটা কোম্পানিগুলো অন্য সফটওয়্যারকে জানায় না। উপরের সংখ্যা শুধু AI Hub-এর ভেতরের ব্যবহার।', 'The makers do not tell other programs how much of a plan is left. The numbers above count only what ran inside AI Hub.')}</p>`;
+    <div class="engines">${db.engines.filter((e) => e.id !== 'demo').map((e) => html`<${EngineCard} e=${e} key=${e.id} />`)}</div><p class="hint">${L('প্ল্যানের কত বাকি, সেটা কোম্পানিগুলো অন্য সফটওয়্যারকে জানায় না। উপরের সংখ্যা শুধু AI Hub-এর ভেতরের ব্যবহার।', 'The makers do not tell other programs how much of a plan is left. The numbers above count only what ran inside AI Hub.')}</p>`;
 }
 
 // ---- built-in browser ----
@@ -146,5 +170,6 @@ export function Settings() {
   return html`<div class="form-page"><section class="panel"><h2>${L('ভাষা আর চেহারা', 'Language and looks')}</h2><div class="two"><${Field} label=${L('পর্দার ভাষা', 'Language on screen')}><select value=${s.lang} onChange=${set('lang')}><option value="bn">বাংলা</option><option value="en">English</option></select><//><${Field} label=${L('AI-রা যে ভাষায় কথা বলবে', 'Language the AIs speak')}><select value=${s.chatLang} onChange=${set('chatLang')}><option value="bn">বাংলা</option><option value="en">English</option></select><//><${Field} label=${L('রঙ', 'Colours')}><select value=${s.theme} onChange=${set('theme')}><option value="light">${L('দিন', 'Day')}</option><option value="dark">${L('রাত', 'Night')}</option></select><//></div></section>
     <section class="panel"><h2>${L('সীমা', 'Limits')}</h2><div class="two"><${Field} label=${L('একসাথে কয়জন AI কাজ করবে', 'AIs working at the same time')} hint=${L('বেশি দিলে পিসি ধীর হয় আর লিমিট তাড়াতাড়ি শেষ হয়।', 'More makes the computer slower and uses limits faster.')}><input type="number" min="1" max="8" value=${s.maxParallel} onChange=${set('maxParallel')} /><//><${Field} label=${L('একবারে সর্বোচ্চ কত মিনিট', 'Most minutes for one run')}><input type="number" min="5" max="480" value=${s.runMinutes} onChange=${set('runMinutes')} /><//><${Field} label=${L('কত মিনিট চুপ থাকলে থামবে', 'Stop after this many silent minutes')}><input type="number" min="2" max="120" value=${s.idleMinutes} onChange=${set('idleMinutes')} /><//></div>
       <${Check} on=${s.useApiKeys} set=${set('useApiKeys')} hint=${L('বন্ধ থাকলে পিসিতে API key থাকলেও ব্যবহার হয় না, তাই হঠাৎ বিল আসে না।', 'Switched off, API keys on this computer are not used, so there is no surprise bill.')}>${L('পিসিতে রাখা API key ব্যবহার করতে দাও', 'Let the tools use API keys found on this computer')}<//></section>
-    <p class="hint">AI Hub ${db.version}</p></div>`;
+    <section class="panel"><h2>${L('AI Hub', 'AI Hub')}</h2><p>${L('সংস্করণ', 'Version')} ${db.version}. <a href="https://github.com/minhajtanvir1996/AIHub/releases/latest" target="_blank" rel="noreferrer">${L('নতুন সংস্করণ আছে কি না দেখুন', 'Look for a newer version')}</a></p>
+      <${Do} kind="danger" icon="stop" run=${async () => { if (confirm(L('AI Hub বন্ধ হবে, চলতি কাজও থামবে। পরে আবার খুলে বাকিটা চালানো যায়। বন্ধ করবেন?', 'AI Hub closes and running work stops. You can go on with it later. Close it?'))) await act('quit'); }}>${L('AI Hub বন্ধ করুন', 'Close AI Hub')}<//></section></div>`;
 }

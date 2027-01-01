@@ -1,10 +1,10 @@
 // The list of AI tools, and one way to use them all.
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { IS_WIN } from '../config.js';
 import { store } from '../store.js';
-import { askOnce, findProgram } from './proc.js';
+import { openWindow } from '../desk.js';
+import { askOnce, findProgram, freshPath } from './proc.js';
 import claude from './claude.js';
 import codex from './codex.js';
 import gemini from './gemini.js';
@@ -21,6 +21,7 @@ export const binOf = (engine) => (ENGINES[engine].bin ? findProgram(ENGINES[engi
 
 /** What we really know about one tool: is it there, which version, is it signed in. */
 export async function inspect(id) {
+  await freshPath();
   const e = ENGINES[id];
   const old = store.get('engine', id) || { id };
   const rec = { ...old, id, name: e.name, maker: e.maker, caps: e.caps, checkedAt: Date.now() };
@@ -76,11 +77,37 @@ export async function runEngine(id, job) {
   return res;
 }
 
+// After an install or a sign-in the boss should not have to press anything: look again until it shows.
+const watching = new Map();
+function watch(id, done) {
+  clearInterval(watching.get(id));
+  const end = Date.now() + 15 * 60000;
+  let busy = false;
+  const t = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try { const r = await inspect(id); if (done(r) || Date.now() > end) clearInterval(t); } catch { /* next time */ } finally { busy = false; }
+  }, 6000);
+  t.unref();
+  watching.set(id, t);
+}
+
+/** Runs the maker's own installer, from the maker's own address, in a window the boss can read. */
+export function openInstall(id) {
+  const line = ENGINES[id]?.install?.win;
+  if (!line || !IS_WIN || /"/.test(line)) return false;
+  const end = "; Write-Host ''; Write-Host 'Done. You can close this window and go back to AI Hub.'";
+  openWindow(`powershell.exe -NoLogo -NoExit ${ENGINES[id].install.bypass ? '-ExecutionPolicy Bypass ' : ''}-Command "${line}${end}"`);
+  watch(id, (r) => r.state !== 'missing');
+  return true;
+}
+
 /** Opens the maker's own sign-in in its own window. AI Hub never sees it. */
 export function openSignIn(id) {
   const e = ENGINES[id];
   const bin = binOf(id);
   if (!bin || !e.signInArgs || !IS_WIN) return false;
-  spawn('cmd.exe', ['/d', '/s', '/c', `"start "AI Hub" cmd /k ""${bin}" ${e.signInArgs.join(' ')}""`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore' }).unref();
+  openWindow(`cmd.exe /d /k ""${bin}" ${e.signInArgs.join(' ')}"`);
+  watch(id, (r) => r.signedIn === true);
   return true;
 }

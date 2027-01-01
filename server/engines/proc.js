@@ -5,12 +5,23 @@ import { spawn, execFile } from 'node:child_process';
 import { IS_WIN } from '../config.js';
 import { settings } from '../store.js';
 
+// A tool that was installed while AI Hub runs is on the PATH of new windows, not on ours. Ask Windows again.
+let newDirs = [], asked = 0;
+export async function freshPath() {
+  if (!IS_WIN || Date.now() - asked < 3000) return;
+  asked = Date.now();
+  const read = (key) => new Promise((ok) => execFile('reg.exe', ['query', key, '/v', 'Path'], { windowsHide: true }, (_, out) => ok((String(out || '').match(/REG_(?:EXPAND_)?SZ\s+(.*)/) || ['', ''])[1].trim())));
+  const all = (await Promise.all([read('HKCU\\Environment'), read('HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment')])).join(';');
+  const names = Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k.toUpperCase(), v]));
+  newDirs = all.replace(/%([^%;]+)%/g, (m, n) => names[n.toUpperCase()] ?? m).split(';').map((d) => d.trim()).filter(Boolean);
+}
+
 /** Find a program the way a terminal would. */
 export function findProgram(name, extraDirs = []) {
   const override = process.env[`AIHUB_${name.toUpperCase()}_BIN`];
   if (override) return fs.existsSync(override) ? override : null;
   const key = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
-  const dirs = [...extraDirs, ...(process.env[key] || '').split(path.delimiter)].filter(Boolean);
+  const dirs = [...extraDirs, ...(process.env[key] || '').split(path.delimiter), ...newDirs].filter(Boolean);
   const names = IS_WIN ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`] : [name];
   for (const d of dirs) for (const n of names) {
     const full = path.join(d.replace(/^"|"$/g, ''), n);
@@ -38,6 +49,9 @@ export function cleanEnv(extra = {}) {
     if (/^AIHUB_/.test(k) || /^CLAUDECODE$|^CLAUDE_CODE_/.test(k) || /^(NODE_OPTIONS|npm_)/i.test(k)) delete env[k];
     if (!settings().useApiKeys && /^(ANTHROPIC_|OPENAI_|CODEX_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY)/.test(k)) delete env[k];
   }
+  // npm's own front files need node, also where only a newly changed PATH knows it
+  const p = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH', have = new Set((env[p] || '').toLowerCase().split(path.delimiter));
+  env[p] = [env[p], ...newDirs.filter((d) => !have.has(d.toLowerCase()))].filter(Boolean).join(path.delimiter);
   return { ...env, ...extra };
 }
 

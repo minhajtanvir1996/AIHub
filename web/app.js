@@ -28,7 +28,7 @@ function App() {
       <nav class="low">${nav2.map(item)}</nav></aside>
     <button class="shade" aria-label=${L('মেনু বন্ধ', 'Close menu')} onClick=${() => setMenu(false)}></button>
     <div class="stage"><header class="top"><button class="menu-btn" aria-label=${L('মেনু', 'Menu')} onClick=${() => setMenu(true)}><i></i><i></i><i></i></button><div class="title"><h1>${title}</h1>${page === '' && db.groups.length > 0 && html`<p class=${line[1] ? 'hot' : ''}>${line[0]}</p>`}</div>
-        ${!db.online && html`<span class="offline">${L('AI Hub বন্ধ। কালো জানালাটা খোলা আছে কি না দেখুন।', 'AI Hub is not running. Is its window still open?')}</span>`}
+        ${!db.online && html`<span class="offline">${db.app ? L('AI Hub বন্ধ হয়ে গেছে। ডেস্কটপের আইকন থেকে আবার খুলুন।', 'AI Hub has stopped. Open it again from its icon.') : L('AI Hub বন্ধ। কালো জানালাটা খোলা আছে কি না দেখুন।', 'AI Hub is not running. Is its window still open?')}</span>`}
         <button class="ghost" aria-label=${L('দিন বা রাত', 'Day or night')} onClick=${() => go('settings', { theme: db.settings.theme === 'dark' ? 'light' : 'dark' })}><${Icon} n=${db.settings.theme === 'dark' ? 'sun' : 'moon'} /></button>
         <${Do} kind="stop" icon="stop" disabled=${!busy} run=${() => act('stop-all')}>${L('সব থামাও', 'Stop all')}<//></header>
       <main>${body ? body() : null}</main></div>
