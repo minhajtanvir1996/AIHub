@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
 const [step, picture] = process.argv.slice(2);
-let browser;
-for (let i = 0; i < 60 && !browser; i++) { try { browser = await chromium.connectOverCDP('http://127.0.0.1:9333'); } catch { await new Promise((r) => setTimeout(r, 1000)); } }
-assert.ok(browser, 'the window did not open');
+let browser, why;
+for (let i = 0; i < 20 && !browser; i++) { try { browser = await chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 15000 }); } catch (e) { why = e; await new Promise((r) => setTimeout(r, 1000)); } }
+if (!browser) { try { console.log(await (await fetch('http://127.0.0.1:9333/json/version')).text(), await (await fetch('http://127.0.0.1:9333/json/list')).text()); } catch (e) { console.log(String(e.cause || e)); } throw why; }
 const page = browser.contexts()[0].pages().find((p) => p.url().startsWith('http://127.0.0.1:4321')) ?? browser.contexts()[0].pages()[0];
 page.setDefaultTimeout(30000);
 const state = () => page.evaluate(() => fetch('/api/state').then((r) => r.json()));

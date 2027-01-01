@@ -20,7 +20,7 @@ function Start-Hub {
   Start-Process $exe
   $env:PATH = $keep; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = ''
 }
-function Window($step, $pic) { & $nodeForTests "$here\window.mjs" $step $pic; if ($LASTEXITCODE) { Shoot "failed-$step"; if (Test-Path "$data\aihub.log") { Get-Content "$data\aihub.log" }; throw "NOT OK: $step" } }
+function Window($step, $pic) { & $nodeForTests "$here\window.mjs" $step $pic; if ($LASTEXITCODE) { Shoot "failed-$step"; Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine; if (Test-Path "$data\aihub.log") { Get-Content "$data\aihub.log" }; throw "NOT OK: $step" } }
 function Install { $p = Start-Process $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Pics\setup.log" -Wait -PassThru; Ok 'silent install' ($p.ExitCode -eq 0) }
 
 '--- data of 0.2.0, made by the real 0.2.0'
