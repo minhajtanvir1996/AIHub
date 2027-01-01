@@ -42,7 +42,7 @@ Get-FileHash "$HOME\Downloads\AIHub-Setup.exe"
 
 নতুন AIHub-Setup.exe নামিয়ে ডাবল ক্লিক করুন। গ্রুপ, চ্যাট আর সেটিং থেকে যায়, আগে ZIP দিয়ে চালালেও। ওগুলো প্রোগ্রামের ফোল্ডারে না, `%LOCALAPPDATA%\AIHub`-এ থাকে।
 
-মুছতে চাইলে: Windows Settings, **Apps**, **Installed apps**, AI Hub, **Uninstall**। গ্রুপ আর চ্যাটও মুছবে কি না জিজ্ঞেস করে। শুধু Enter চাপলে ওগুলো থেকে যায়। আপনার কাজের ফোল্ডারে কখনো হাত পড়ে না।
+মুছতে চাইলে: Windows Settings, **Apps**, **Installed apps**, AI Hub, **Uninstall**। গ্রুপ আর চ্যাটও মুছবে কি না জিজ্ঞেস করে। **No** চাপলে ওগুলো থেকে যায়। আপনার কাজের ফোল্ডারে কখনো হাত পড়ে না।
 
 ### ইনস্টলার ছাড়া চালানো
 

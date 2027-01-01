@@ -54,7 +54,7 @@ bn.IsOpen=AI Hub এখন খোলা আছে। এগোলে চলত�
 en.IsOpen=AI Hub is open. If you go on, running work stops and AI Hub closes. You can go on with the work later.%n%nGo on?
 bn.StillOpen=AI Hub বন্ধ হয়নি। ঘড়ির পাশের আইকন থেকে বন্ধ করে আবার চেষ্টা করুন।
 en.StillOpen=AI Hub did not close. Close it from the icon near the clock and try again.
-bn.AlsoData=আপনার গ্রুপ, চ্যাট, সেটিং, ফাইলের ব্যাকআপ আর ভেতরের ব্রাউজারের লগইনও মুছব?%n%nহ্যাঁ চাপলে এগুলো আর ফেরত আসবে না। না চাপলে থেকে যাবে, পরে আবার ইনস্টল করলে সব আগের মতো পাবেন।%n%nআপনার কাজের ফোল্ডারগুলোয় হাত পড়বে না।
+bn.AlsoData=আপনার গ্রুপ, চ্যাট, সেটিং, ফাইলের ব্যাকআপ আর ভেতরের ব্রাউজারের লগইনও মুছব?%n%nYes চাপলে এগুলো আর ফেরত আসবে না। No চাপলে থেকে যাবে, পরে আবার ইনস্টল করলে সব আগের মতো পাবেন।%n%nআপনার কাজের ফোল্ডারগুলোয় হাত পড়বে না।
 en.AlsoData=Also delete your groups, chats, settings, file backups and the sign-ins of the built-in browser?%n%nYes deletes them for good. No keeps them, and they are back when you install AI Hub again.%n%nYour work folders are not touched.
 
 [Tasks]

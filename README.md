@@ -42,7 +42,7 @@ The file is built and tested by [GitHub's own machines](.github/workflows/instal
 
 Download the new AIHub-Setup.exe and double-click it. Your groups, chats and settings stay, also when you used the ZIP before. They are in `%LOCALAPPDATA%\AIHub`, not in the program folder.
 
-To remove AI Hub: Windows Settings, **Apps**, **Installed apps**, AI Hub, **Uninstall**. It asks whether your groups and chats should go too. If you just press Enter, they stay. Your work folders are never touched.
+To remove AI Hub: Windows Settings, **Apps**, **Installed apps**, AI Hub, **Uninstall**. It asks whether your groups and chats should go too. Press **No** and they stay. Your work folders are never touched.
 
 ### Without the installer
 
