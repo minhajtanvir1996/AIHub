@@ -1,0 +1,7 @@
+**Windows-এর জন্য AIHub-Setup.exe নামিয়ে ডাবল ক্লিক করুন।** আলাদা কিছু ইনস্টল করতে হয় না, অ্যাডমিনও লাগে না। AI Hub নিজের জানালায় খোলে। আগের গ্রুপ, চ্যাট আর সেটিং থেকে যায়।
+
+ফাইলটায় এখনো ডিজিটাল সই নেই, তাই Windows একবার সাবধান করতে পারে। কী দেখাবে আর কী করবেন, লেখা আছে [এখানে](https://github.com/minhajtanvir1996/AIHub/blob/main/README.bn.md#windows-যা-দেখাবে)।
+
+**For Windows, download AIHub-Setup.exe and double-click it.** Nothing else has to be installed, and no administrator is needed. AI Hub opens in its own window. Groups, chats and settings of an older version stay.
+
+The file is not signed yet, so Windows may warn you once. What it shows and what to do is written [here](https://github.com/minhajtanvir1996/AIHub#what-windows-will-say).

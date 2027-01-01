@@ -9,25 +9,48 @@ Open a group, choose its manager, give it a folder, and say what you need. The m
 
 By Minhajul Abadin, Raven Communication.
 
-## Start it on Windows
+## Install it on Windows
+
+**[Download AIHub-Setup.exe](https://github.com/minhajtanvir1996/AIHub/releases/latest/download/AIHub-Setup.exe)**, for Windows 10 and 11 (64 bit). Nothing else has to be installed first, and no administrator is needed.
+
+![AI Hub in its own window on Windows](docs/windows.png)
+
+1. Double-click the file, choose the language and press **Install**.
+2. AI Hub opens in its own window. Later, open it from the icon on the desktop or in the Start menu.
+3. Look around with a group that has **Run with the demo AI** switched on. It needs no sign-in.
+4. Then open **AI connections** and take the three steps for one AI: install, sign in, try. Every AI runs through its maker's own tool, and AI Hub shows what will be installed before you say yes.
+
+Closing the window closes AI Hub. If work is going on, it asks whether the work should go on without the window, or stop.
+
+### What Windows will say
+
+The installer is not signed yet. A signature has to be bought, and without one Windows does not know who made the file. So expect this:
+
+- **The browser** may hold the download back with "AIHub-Setup.exe isn't commonly downloaded". In Edge: point at the file in the list of downloads, press the three dots, **Keep**, then **Show more** and **Keep anyway**.
+- **Windows** may show a blue box, "Windows protected your PC". Press **More info**, check that the name is AIHub-Setup.exe, then **Run anyway**. The publisher is shown as unknown.
+- **Smart App Control**, which is on in some Windows 11 PCs, blocks unsigned programs, and Windows offers no exception for a single one. AI Hub can't be installed there until it is signed. The start.bat way below may be blocked as well.
+
+Keep your protection on. To be sure that you have the right file, compare its SHA-256 with the one on the [Releases page](https://github.com/minhajtanvir1996/AIHub/releases/latest). In PowerShell:
+
+```powershell
+Get-FileHash "$HOME\Downloads\AIHub-Setup.exe"
+```
+
+The file is built and tested by [GitHub's own machines](.github/workflows/installer.yml) from the code on this page.
+
+### A newer version, and removing it
+
+Download the new AIHub-Setup.exe and double-click it. Your groups, chats and settings stay, also when you used the ZIP before. They are in `%LOCALAPPDATA%\AIHub`, not in the program folder.
+
+To remove AI Hub: Windows Settings, **Apps**, **Installed apps**, AI Hub, **Uninstall**. It asks whether your groups and chats should go too. If you just press Enter, they stay. Your work folders are never touched.
+
+### Without the installer
 
 1. Install **Node.js LTS** from [nodejs.org](https://nodejs.org/en/download) (version 22.13 or newer).
 2. On this page press **Code**, then **Download ZIP**. Right-click the file and choose **Extract All**.
-3. Open the folder and double-click **start.bat**. The first start needs the internet for about a minute.
-4. AI Hub opens in your browser. Keep the black window open while you work. Closing it stops AI Hub.
-5. Open **AI connections**, press **Open the sign-in window** for Claude, then **Try it**. A green tick means it works.
+3. Double-click **start.bat** in the folder. AI Hub opens in your browser and runs as long as the black window is open.
 
-No AI tool yet? Open a group with **Run with the demo AI** switched on. It needs no sign-in and shows how everything works.
-
-On Linux or macOS run `./start.sh`.
-
-## Getting a newer version
-
-1. Close the black window of AI Hub.
-2. Download the ZIP again and extract it into a **new folder**.
-3. Double-click **start.bat** in the new folder. You can delete the old program folder.
-
-Your groups, chats and settings are not in the program folder. They are in `%LOCALAPPDATA%\AIHub`, so they stay. When a new version has to change them, it first puts a copy of the old ones beside them, called `aihub-before-version-2.db`.
+For a newer version, close the black window, extract the new ZIP into a new folder and start it there. On Linux or macOS run `./start.sh`.
 
 ## What a job looks like
 

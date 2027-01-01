@@ -15,10 +15,10 @@ function Shoot($name) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 function Ours { @(Get-Process AIHub -ErrorAction SilentlyContinue) + @(Get-Process node, chrome, msedge -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app*" }) }
 function Start-Hub {
   # as on a PC without Node.js, and with a door for this test
-  $keep = $env:PATH; $env:PATH = "$env:WINDIR\System32;$env:WINDIR;$env:WINDIR\System32\WindowsPowerShell\v1.0"; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+  $keep = $env:PATH; $env:PATH = "$env:WINDIR\System32;$env:WINDIR;$env:WINDIR\System32\WindowsPowerShell\v1.0"
   Ok 'node is not on the PATH of AI Hub' (-not (Get-Command node -ErrorAction SilentlyContinue))
-  Start-Process $exe
-  $env:PATH = $keep; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = ''
+  Start-Process $exe '--test-port=9333'
+  $env:PATH = $keep
 }
 function Window($step, $pic) { & $nodeForTests "$here\window.mjs" $step $pic; if ($LASTEXITCODE) { Shoot "failed-$step"; Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine; if (Test-Path "$data\aihub.log") { Get-Content "$data\aihub.log" }; throw "NOT OK: $step" } }
 function Install { $p = Start-Process $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$Pics\setup.log" -Wait -PassThru; Ok 'silent install' ($p.ExitCode -eq 0) }
