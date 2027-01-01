@@ -18,7 +18,7 @@ function state() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return {
     version: VERSION, windows: IS_WIN, settings: settings(), book: store.get('book', 'main') || { id: 'main' },
-    engines: store.list('engine').map((e) => ({ ...e, install: ENGINES[e.id]?.install, canOpenSignIn: IS_WIN && !!ENGINES[e.id]?.signInArgs })),
+    engines: Object.keys(ENGINES).map((id) => store.get('engine', id)).filter(Boolean).map((e) => ({ ...e, install: ENGINES[e.id]?.install, canOpenSignIn: IS_WIN && !!ENGINES[e.id]?.signInArgs })),
     members: store.list('member'), groups: store.list('group'), jobs: last('job', 300), tasks: last('task', 1500).map(taskView), messages: last('message', 1500),
     runs: last('run', 600), approvals: last('approval', 300), changes: last('change', 300), reports: last('report', 100), drafts: last('draft', 300),
     browsers: store.list('browser'), services: store.list('service'), journal: last('journal', 300), teams: TEAMS, defaultRules: DEFAULT_GROUP_RULES,
@@ -54,6 +54,7 @@ const routes = {
     pick('maxParallel', (v) => Number.isInteger(v) && v >= 1 && v <= 8); pick('runMinutes', (v) => Number.isInteger(v) && v >= 5 && v <= 480); pick('idleMinutes', (v) => Number.isInteger(v) && v >= 2 && v <= 120);
     pick('useApiKeys', (v) => typeof v === 'boolean');
     store.put('setting', s); office.tickAll();
+    if ('useApiKeys' in b) inspectAll().catch(() => {});
   },
   'POST book': (b) => { store.put('book', { id: 'main', ...Object.fromEntries(['name', 'about', 'services', 'prices', 'style', 'never', 'links'].map((k) => [k, str(b[k], 6000)])) }); },
 

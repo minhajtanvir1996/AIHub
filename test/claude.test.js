@@ -68,7 +68,7 @@ after(async () => { await hub?.stop(); model?.close(); });
 test('real Claude Code works for a group and cannot get past the lock', { skip: has ? false : 'Claude Code is not installed', timeout: 110000 }, async () => {
   const folder = tmp('lock');
   const g = await hub.group({ folder, memberIds: ['rup', 'prohori'], rules: { discuss: false } });
-  await hub.until((s) => s.engines.find((e) => e.id === 'claude')?.version, 'the version of Claude Code');
+  await hub.until((s) => s.engines.find((e) => e.id === 'claude')?.state === 'ready', 'Claude Code');
   await hub.post(`groups/${g.id}/say`, { text: 'make a page' });
   const job = await hub.until((s) => s.jobs.find((j) => j.status === 'plan_ready'), 'the plan');
   await hub.post(`jobs/${job.id}/approve`);

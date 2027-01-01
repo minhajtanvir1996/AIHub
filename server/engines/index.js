@@ -57,7 +57,7 @@ export function errorKind(text) {
 export function limitEnd(text, now = Date.now()) {
   const unix = text.match(/\|(\d{10})\b/) || text.match(/resets?_at"?\s*[:=]\s*(\d{10})\b/);
   if (unix) return Number(unix[1]) * 1000;
-  const mins = text.match(/(?:in|after)\s+(?:(\d+)\s*(?:h|hours?))?\s*(?:(\d+)\s*(?:m|min|minutes?))?/i);
+  const mins = text.match(/(?:in|after)\s+(?:(\d+)\s*(?:hours?|h)\b)?\s*(?:(\d+)\s*(?:minutes?|mins?|m)\b)?/i);
   if (mins && (mins[1] || mins[2])) return now + (Number(mins[1] || 0) * 60 + Number(mins[2] || 0)) * 60000;
   return now + 3600000;
 }

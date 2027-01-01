@@ -24,7 +24,7 @@ const NEVER = new Set(['format', 'diskpart', 'shutdown', 'restart-computer', 'st
   'cipher', 'vssadmin', 'wbadmin', 'takeown', 'icacls', 'cacls', 'attrib', 'sudo', 'su', 'runas', 'mkfs', 'dd', 'fdisk', 'passwd', 'chown', 'systemctl', 'launchctl',
   'set-executionpolicy', 'new-service', 'set-service', 'register-scheduledtask', 'clear-recyclebin', 'wmic', 'bitsadmin', 'certutil', 'mshta', 'rundll32', 'regsvr32']);
 
-const SECRET_PLACES = /(^|[\\/])(\.ssh|\.aws|\.azure|\.gnupg|\.claude|\.codex|\.gemini|\.config[\\/]gcloud|\.kube|\.docker|\.npmrc|\.netrc|\.git-credentials|id_rsa|id_ed25519)([\\/]|$)|[\\/]AppData[\\/]|[\\/]User Data[\\/]|login data|cookies\.sqlite/i;
+const SECRET_PLACES = /(^|[\\/\s"'=])(\.ssh|\.aws|\.azure|\.gnupg|\.claude|\.codex|\.gemini|\.config[\\/]gcloud|\.kube|\.docker|\.npmrc|\.netrc|\.git-credentials|id_rsa|id_ed25519)([\\/]|$)|[\\/]AppData[\\/]|[\\/]User Data[\\/]|login data|cookies\.sqlite/i;
 
 /** Split a command line into parts, respecting quotes. Returns null when it can't be read safely. */
 export function splitCommand(line) {

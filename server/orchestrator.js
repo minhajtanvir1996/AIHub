@@ -113,7 +113,7 @@ async function runMember({ group, member, kind, job, task, prompt, cwd, url, sit
   } catch (e) {
     store.log(run.id, 'error', e.stack || e.message);
     store.patch('run', run.id, { status: ctl.signal.aborted ? 'stopped' : 'failed', problem: 'crash', endedAt: Date.now(), act: null });
-    return { ok: false, kind: ctl.signal.aborted ? 'stopped' : 'crash', error: e.message, run, engineName: E.name };
+    return { ok: false, kind: ctl.signal.aborted ? 'stopped' : e.code === 'no_browser' ? 'no_browser' : 'crash', error: e.message, run, engineName: E.name };
   } finally {
     active.delete(run.id);
     mcp?.close();
@@ -379,6 +379,7 @@ async function doTask(group, job, task) {
 
 async function workFailed(group, task, r) {
   if (r.kind === 'stopped') return;
+  if (r.kind === 'no_browser') { block(group, task, 'no_browser'); return; }
   if (r.said) say(group.id, task.owner, r.said, { jobId: task.jobId, taskId: task.id, kind: 'stuck' });
   const others = group.memberIds.concat(group.managerId).map((id) => store.get('member', id)).filter((m) => m && m.id !== task.owner && m.id !== task.checker && !(task.had || []).includes(m.id));
   const fresh = others.find((m) => m.id !== group.managerId && !pickIsDead(group, m) && skillsFit(group, task, m));
@@ -439,7 +440,7 @@ async function check(group, job, task) {
   }
   const a = P.readJson(r.text);
   if (!a || typeof a.pass !== 'boolean') return block(group, task, 'The checker gave no clear answer.');
-  const problems = (Array.isArray(a.problems) ? a.problems : []).map((p) => (typeof p === 'string' ? p : [p.what, p.where && `(${p.where})`, p.how && `How to see it: ${p.how}`].filter(Boolean).join(' '))).join('\n- ');
+  const problems = (Array.isArray(a.problems) ? a.problems : []).map((p) => (typeof p === 'string' ? p : [p.what, p.where && `(${p.where})`, p.how && `: ${p.how}`].filter(Boolean).join(' ').replace(' : ', ': '))).join('\n- ');
   store.patch('task', task.id, { checkSays: [a.say, a.tried && `Tried: ${a.tried}`].filter(Boolean).join(' '), passed: a.pass });
   say(group.id, checker.id, [a.say, !a.pass && problems && `- ${problems}`].filter(Boolean).join('\n'), { kind: a.pass ? 'pass' : 'fail', jobId: job.id, taskId: task.id });
   if (a.pass) return bring(group, job, task, diff);

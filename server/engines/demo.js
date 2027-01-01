@@ -86,7 +86,7 @@ function plan({ group, members, request }) {
 export function deadLinks(dir) {
   const bad = [];
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.html'))) {
-    for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/(?:href|src)="([^"#:]+)"/g)) if (!fs.existsSync(path.join(dir, m[1]))) bad.push({ what: `"${m[1]}" does not exist`, where: f, how: `Press the link to ${m[1]}` });
+    for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/(?:href|src)="([^"#:]+)"/g)) if (!fs.existsSync(path.join(dir, m[1]))) bad.push({ what: L(`"${m[1]}" নামে কোনো পাতা নেই`, `"${m[1]}" does not exist`), where: f, how: L(`${f} থেকে ওই লিংকে চাপুন`, `Press that link in ${f}`) });
   }
   return bad;
 }
@@ -173,7 +173,7 @@ export default {
       else if (kind === 'test') a = await test(d, ctl);
       else if (kind === 'report') {
         await wait(900, signal);
-        a = { say: L(`ডেমো কাজ শেষ। ${d.tasks.length}টা ভাগের সবকটা পাস হয়েছে: ${d.tasks.map((t) => t.title).join(', ')}। ফাইলগুলো এখন আপনার ফোল্ডারে।`, `The demo job is finished. All ${d.tasks.length} pieces passed: ${d.tasks.map((t) => t.title).join(', ')}. The files are in your folder now.`) };
+        a = { say: L(`ডেমো কাজ শেষ। ${d.tasks.length.toLocaleString('bn-BD')}টা ভাগের সবকটা পাস হয়েছে: ${d.tasks.map((t) => t.title).join(', ')}। ফাইলগুলো এখন আপনার ফোল্ডারে।`, `The demo job is finished. All ${d.tasks.length} pieces passed: ${d.tasks.map((t) => t.title).join(', ')}. The files are in your folder now.`) };
       }
       const text = out(a);
       onEvent({ type: 'text', text: a.say || '' });
