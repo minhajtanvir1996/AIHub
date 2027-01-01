@@ -34,6 +34,8 @@ static class Program
         foreach (var a in args) if (a.StartsWith("--test-port=")) int.TryParse(a.Substring(12), out TestPort);
         // nobody opens a side door into our window through a setting of the computer
         Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", null);
+        // a newer PowerShell leaves its own list here, and then the one of Windows can't find its parts
+        Environment.SetEnvironmentVariable("PSModulePath", null);
         bool first;
         using (var one = new Mutex(true, Running, out first))
         using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, Show))
@@ -320,9 +322,9 @@ sealed class Hub : Form
     }
     int Ask(string text, string one, string two, string three)
     {
-        using (var f = new Form { Text = "AI Hub", Font = Font, Icon = Icon, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = Visible ? FormStartPosition.CenterParent : FormStartPosition.CenterScreen, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(20), TopMost = !Visible })
+        using (var f = new Form { Text = "AI Hub", Font = Font, Icon = Icon, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = Visible ? FormStartPosition.CenterParent : FormStartPosition.CenterScreen, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, TopMost = !Visible })
         {
-            var box = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
+            var box = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Padding = new Padding(20, 18, 20, 14) };
             box.Controls.Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(440, 0), Margin = new Padding(3, 3, 3, 16) });
             int answer = 0;
             var all = new[] { one, two, three };

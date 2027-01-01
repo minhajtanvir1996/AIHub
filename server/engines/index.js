@@ -96,7 +96,7 @@ function watch(id, done) {
 export function openInstall(id) {
   const line = ENGINES[id]?.install?.win;
   if (!line || !IS_WIN || /"/.test(line)) return false;
-  const end = "; Write-Host ''; Write-Host 'Done. You can close this window and go back to AI Hub.'";
+  const end = "; Write-Host ''; Write-Host 'Go back to AI Hub. The tick there comes by itself when this worked.'";
   openWindow(`powershell.exe -NoLogo -NoExit ${ENGINES[id].install.bypass ? '-ExecutionPolicy Bypass ' : ''}-Command "${line}${end}"`);
   watch(id, (r) => r.state !== 'missing');
   return true;
