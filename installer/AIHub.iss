@@ -115,13 +115,14 @@ begin
       Exit;
     end;
   end;
-  { the second button, No, is the one that Enter presses }
-  if (not UninstallSilent) and DirExists(ExpandConstant('{localappdata}\AIHub')) then
-    AlsoData := MsgBox(CustomMessage('AlsoData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
+  { the second button, No, is the one that Enter presses }
+  if Step = usUninstall then
+    if (not UninstallSilent) and DirExists(ExpandConstant('{localappdata}\AIHub')) then
+      AlsoData := MsgBox(CustomMessage('AlsoData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
   if (Step = usPostUninstall) and AlsoData then
     DelTree(ExpandConstant('{localappdata}\AIHub'), True, True, True);
 end;
