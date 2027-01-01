@@ -11,7 +11,7 @@
 
 ## Windows-এ ইনস্টল
 
-**[AIHub-Setup.exe ডাউনলোড করুন](https://github.com/minhajtanvir1996/AIHub/releases/latest/download/AIHub-Setup.exe)**, Windows 10 আর 11-এর জন্য (৬৪ বিট)। আগে আর কিছু ইনস্টল করতে হয় না, অ্যাডমিনও লাগে না।
+**[AIHub-Setup.exe ডাউনলোড করুন](https://github.com/minhajtanvir1996/AIHub/raw/download/AIHub-Setup.exe)**, Windows 10 আর 11-এর জন্য (৬৪ বিট)। আগে আর কিছু ইনস্টল করতে হয় না, অ্যাডমিনও লাগে না।
 
 ![Windows-এ নিজের জানালায় AI Hub](docs/windows.png)
 
@@ -32,7 +32,7 @@
 - **Windows** একটা নীল বাক্স দেখাতে পারে, "Windows protected your PC"। **More info** চাপুন, নাম AIHub-Setup.exe কি না দেখুন, তারপর **Run anyway**। Publisher-এর ঘরে Unknown publisher লেখা থাকবে।
 - **Smart App Control** কিছু Windows 11 পিসিতে চালু থাকে। এটা সই ছাড়া প্রোগ্রাম আটকে দেয়, আর একটা প্রোগ্রামকে আলাদা করে ছাড় দেওয়ার উপায় Windows রাখেনি। সেই পিসিতে সই হওয়ার আগে AI Hub ইনস্টল হবে না। নিচের start.bat-ও আটকে যেতে পারে।
 
-পিসির সুরক্ষা চালুই রাখুন। ফাইলটা ঠিক আছে কি না দেখতে তার SHA-256 মিলিয়ে নিন [Releases পাতার](https://github.com/minhajtanvir1996/AIHub/releases/latest) সঙ্গে। PowerShell-এ:
+পিসির সুরক্ষা চালুই রাখুন। ফাইলটা ঠিক আছে কি না দেখতে তার SHA-256 মিলিয়ে নিন [ডাউনলোড পাতার](https://github.com/minhajtanvir1996/AIHub/tree/download) সঙ্গে। PowerShell-এ:
 
 ```powershell
 Get-FileHash "$HOME\Downloads\AIHub-Setup.exe"

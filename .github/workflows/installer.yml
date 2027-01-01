@@ -1,8 +1,7 @@
 name: Windows installer
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
+    branches: ['**', '!download']
 permissions:
   contents: read
 jobs:
@@ -35,9 +34,9 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: installer, path: installer/out, retention-days: 7 }
 
-  # A tag like v0.3.0 puts the tested file on the Releases page.
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  # The tested file of the newest version on main, alone on the branch "download". Each version replaces the one before.
+  publish:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -46,9 +45,17 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v6
         with: { name: installer, path: out }
-      - env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
-        run: |
-          test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - run: |
           (cd out && sha256sum -c AIHub-Setup.exe.sha256)
-          { cat installer/release-notes.md; echo; echo "SHA-256: \`$(cut -d' ' -f1 out/AIHub-Setup.exe.sha256)\`"; } > notes.md
-          gh release create "$TAG" out/AIHub-Setup.exe out/AIHub-Setup.exe.sha256 --title "AI Hub ${TAG#v}" --notes-file notes.md --verify-tag
+          version=$(node -p "require('./package.json').version")
+          { echo "# AI Hub $version"; echo; cat installer/download-page.md; echo; echo "SHA-256: \`$(cut -d' ' -f1 out/AIHub-Setup.exe.sha256)\`"; echo; echo "Built and tested by GitHub from commit $GITHUB_SHA."; } > /tmp/README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout --orphan download
+          git rm -rfq --cached .
+          cp /tmp/README.md README.md
+          git add -f README.md
+          cp out/AIHub-Setup.exe out/AIHub-Setup.exe.sha256 .
+          git add -f AIHub-Setup.exe AIHub-Setup.exe.sha256
+          git commit -qm "AI Hub $version for Windows"
+          git push -f origin download

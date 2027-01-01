@@ -11,7 +11,7 @@ By Minhajul Abadin, Raven Communication.
 
 ## Install it on Windows
 
-**[Download AIHub-Setup.exe](https://github.com/minhajtanvir1996/AIHub/releases/latest/download/AIHub-Setup.exe)**, for Windows 10 and 11 (64 bit). Nothing else has to be installed first, and no administrator is needed.
+**[Download AIHub-Setup.exe](https://github.com/minhajtanvir1996/AIHub/raw/download/AIHub-Setup.exe)**, for Windows 10 and 11 (64 bit). Nothing else has to be installed first, and no administrator is needed.
 
 ![AI Hub in its own window on Windows](docs/windows.png)
 
@@ -32,7 +32,7 @@ The installer is not signed yet. A signature has to be bought, and without one W
 - **Windows** may show a blue box, "Windows protected your PC". Press **More info**, check that the name is AIHub-Setup.exe, then **Run anyway**. The publisher is shown as unknown.
 - **Smart App Control**, which is on in some Windows 11 PCs, blocks unsigned programs, and Windows offers no exception for a single one. AI Hub can't be installed there until it is signed. The start.bat way below may be blocked as well.
 
-Keep your protection on. To be sure that you have the right file, compare its SHA-256 with the one on the [Releases page](https://github.com/minhajtanvir1996/AIHub/releases/latest). In PowerShell:
+Keep your protection on. To be sure that you have the right file, compare its SHA-256 with the one on the [download page](https://github.com/minhajtanvir1996/AIHub/tree/download). In PowerShell:
 
 ```powershell
 Get-FileHash "$HOME\Downloads\AIHub-Setup.exe"
