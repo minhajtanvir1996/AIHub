@@ -128,7 +128,7 @@ server.listen(PORT, '127.0.0.1', () => {
 let told = '';
 function tellBusy() {
   const s = settings();
-  const now = { do: 'state', running: store.list('run', (r) => r.status === 'running').length, waiting: store.list('approval', (a) => a.status === 'pending').length + store.list('job', (x) => x.status === 'plan_ready').length, lang: s.lang, theme: s.theme };
+  const now = { do: 'state', running: store.list('run', (r) => r.status === 'running').length + store.list('job', (x) => ['planning', 'discussing', 'running', 'finishing'].includes(x.status)).length, waiting: store.list('approval', (a) => a.status === 'pending').length + store.list('job', (x) => x.status === 'plan_ready').length, lang: s.lang, theme: s.theme };
   if (JSON.stringify(now) !== told) { told = JSON.stringify(now); tellApp(now); }
 }
 if (IN_APP) {
