@@ -11,7 +11,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js --open",
     "dev": "node --disable-warning=ExperimentalWarning server/index.js",
-    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 test/*.test.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "avatars": "node scripts/make-avatars.js"
   },
   "dependencies": {
