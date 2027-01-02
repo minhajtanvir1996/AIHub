@@ -39,7 +39,8 @@ test('a tool that is not there is fetched, and what stays undone is said plainly
   assert.equal(e.setup.kind, 'network');
   m.mendInstall('muse');
   await press('muse');
-  await wait('muse', (x) => x.setup?.step === 'sign', 'the sign-in');
+  const asks = await wait('muse', (x) => x.setup?.code, 'the code');
+  assert.deepEqual([asks.setup.link, asks.setup.code], ['https://auth.meta.com/oauth/device/?code=QTPG-CBKK', 'QTPG-CBKK']);
   m.allow('muse');
   assert.equal((await wait('muse', (x) => !x.setup && x.tried, 'the end')).state, 'ready');
 });

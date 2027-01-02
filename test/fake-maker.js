@@ -12,12 +12,13 @@ const version = read('version', '9.9.9'), old = tool === 'agy' && version === '1
 put('calls', `${read('calls', '')}${tool} ${args.join(' ').slice(0, 60)}\n`);
 
 const HELP = { claude: '--restricted --permission-prompts', agy: old ? '' : '  --input-format  Input format\n  --output-format  Output format\nAvailable subcommands:\n  login           Sign in to your account', codex: 'codex', muse: 'muse' };
-const LINK = { claude: 'https://claude.ai/oauth/authorize?redirect_uri=https%3A%2F%2Fplatform.claude.com%2Fcode', codex: 'https://auth.openai.com/oauth/authorize?redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth', agy: 'https://accounts.google.com/o/oauth2/auth?redirect_uri=http%3A%2F%2Flocalhost%3A51111%2Fauth%2Fcallback', muse: 'https://auth.meta.com/oauth?redirect_uri=http%3A%2F%2F127.0.0.1%3A999%2Fcb' };
+const LINK = { claude: 'https://claude.ai/oauth/authorize?redirect_uri=https%3A%2F%2Fplatform.claude.com%2Fcode', codex: 'https://auth.openai.com/oauth/authorize?redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth', agy: 'https://accounts.google.com/o/oauth2/auth?redirect_uri=http%3A%2F%2Flocalhost%3A51111%2Fauth%2Fcallback', muse: 'https://auth.meta.com/oauth/device/?code=QTPG-CBKK' };
 
 async function signIn() {
   // like a real browser it lives on and keeps the lines of the tool open
   spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { stdio: 'inherit', detached: true }).unref();
-  say(`Opening your browser to sign in...\nIf it does not open, visit:\n\n  ${LINK[tool]}\n`);
+  if (tool === 'muse') say(`Open this page to sign in:\n  ${LINK.muse}\nconfirm this code matches:\n  QTPG-CBKK\n\nWaiting for approval…`);
+  else say(`Opening your browser to sign in...\nIf it does not open, visit:\n\n  ${LINK[tool]}\n`);
   for (let i = 0; i < 300 && !has('allow'); i++) await new Promise((r) => setTimeout(r, 50));
   if (!has('allow')) return no('login timed out');
   put('signed'); fs.rmSync(path.join(dir, 'refuse'), { force: true });

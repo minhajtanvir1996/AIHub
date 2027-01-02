@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DIRS, IS_WIN } from '../config.js';
 import { store } from '../store.js';
-import { openWindow, runOutside } from '../desk.js';
+import { openInBrowser, openWindow, runOutside } from '../desk.js';
 import { ENGINES, binOf, errorKind, inspect, runEngine } from './index.js';
 import { cleanEnv, killTree, start } from './proc.js';
 
@@ -94,8 +94,10 @@ async function signIn(id, signal, { window, again }) {
   } else {
     job = runOutside(bin, e.signInArgs, (d) => {
       text = (text + d).slice(-20000);
-      const link = signInAddress(id, tidy(text)), code = ENGINES[id].signInByCode && tidy(text).match(e.signInByCode)?.[1];
-      if (link && store.get('engine', id).setup?.link !== link) show(id, { step: 'sign', link, ...(code && { code }) });
+      const now = store.get('engine', id).setup || {}, link = signInAddress(id, tidy(text)), code = (e.signInByCode && tidy(text).match(e.signInByCode)?.[1]) || '';
+      if (signal.aborted || !link || (now.link === link && (now.code || '') === code)) return;
+      show(id, { step: 'sign', link, code });
+      if (e.signInByCode && now.link !== link) openInBrowser(link);
     });
     job.done.then((code) => { over = { code }; });
   }

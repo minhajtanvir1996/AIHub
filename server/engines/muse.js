@@ -20,6 +20,8 @@ export default {
   install: { win: 'irm https://dev.meta.ai/install.ps1 | iex', other: 'curl -fsSL https://dev.meta.ai/install.sh | sh' },
   signInHosts: ['meta.com', 'meta.ai', 'facebook.com'],
   signInArgs: ['login'],
+  // it prints a page and a code and opens nothing itself
+  signInByCode: /code matches:\s+([A-Z0-9]{3,8}-[A-Z0-9]{3,8})/,
   // It has no command that tells, so look whether its sign-in file is there. What is in the file is never read.
   async signedIn() {
     const file = process.env.MUSE_AUTH_PATH || path.join(os.homedir(), '.config', 'muse', 'auth.json');

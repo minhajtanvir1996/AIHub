@@ -122,7 +122,7 @@ function Going({ e }) {
     <p class="busy"><span class="dots"><i></i><i></i><i></i></span> ${{ get: L(`${e.tool} আসছে আর বসছে। ইন্টারনেটের গতির ওপর সময় লাগে, আপনাকে কিছু করতে হবে না।`, `${e.tool} is being fetched and set up. It takes as long as your internet needs. There is nothing for you to do.`),
       sign: s.window ? L('একটা কালো জানালা খুলেছে। সেখানে যা বলে তা করুন, শেষ হলে এখানে নিজেই এগোবে।', 'A black window has opened. Follow it. This page goes on by itself.') : L(`আপনার ব্রাউজারে ${e.maker}-এর পাতা খুলছে। সেখানে আপনার অ্যাকাউন্টে ঢুকে অনুমতি দিন, শেষ হলে এখানে নিজেই এগোবে।`, `A page of ${e.maker} opens in your browser. Sign in to your account there and allow it. This page goes on by itself.`),
       test: L('একটা ছোট্ট প্রশ্ন পাঠিয়ে দেখা হচ্ছে।', 'Sending one tiny question to see that it works.') }[s.step]}</p>
-    ${s.code && html`<p>${L('পাতায় এই কোডটা চাইলে দিন:', 'If the page asks for a code, this is it:')} <b class="code">${s.code}</b></p>`}
+    ${s.code && html`<p>${L('পাতায় যে কোড দেখাবে, সেটা এই কোডের সাথে মিলিয়ে নিন:', 'Check that the page shows this same code:')} <b class="code">${s.code}</b></p>`}
     <div class="row wrap">${s.step === 'sign' && !s.link && !s.window && db.windows && html`<${Do} small icon="code" run=${() => act(`engines/${e.id}/connect`, { seen: true, window: true })}>${L('পাতা না খুললে আলাদা জানালায় করুন', 'No page? Do it in a window')}<//>`}${s.link && html`<a class="btn plain small" href=${s.link} target="_blank" rel="noreferrer"><${Icon} n="globe" size=${16} /><span>${L('পাতা না খুললে এখানে চাপুন', 'Press here if no page opened')}</span></a>`}<${Do} small icon="x" run=${() => act(`engines/${e.id}/cancel`)}>${L('থাক', 'Cancel')}<//></div>`;
 }
 

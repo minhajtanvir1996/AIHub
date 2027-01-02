@@ -8,6 +8,7 @@ import { cleanEnv, commandFor, killTree, start } from './engines/proc.js';
 export const tellApp = (o) => { if (IN_APP) process.stdout.write(`@aihub ${JSON.stringify(o)}\n`); };
 
 export function openInBrowser(address) {
+  if (process.env.AIHUB_HEADLESS) return undefined; // the tests
   if (IN_APP) return tellApp({ do: 'browse', url: address });
   const [c, a] = IS_WIN ? ['cmd', ['/c', 'start', '', address]] : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
   spawn(c, a, { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
