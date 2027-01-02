@@ -13,7 +13,7 @@ const run = (file, args, ms, note = '', opts = {}) => new Promise((ok) => {
   c.on('error', (e) => { console.log('ERR', e.message); ok(out); });
   let killed = false;
   const t = setTimeout(() => { killed = true; try { console.log('PROCS', execFileSync('powershell', ['-NoProfile', '-Command', 'Get-Process chrome,msedge,firefox,rundll32,cmd -ErrorAction SilentlyContinue | Select -Expand ProcessName | Group | % { $_.Name + "=" + $_.Count }']).toString().replace(/\s+/g, ' ')); execFileSync('taskkill', ['/pid', String(c.pid), '/T', '/F']); } catch (e) { console.log(e.message); } }, ms);
-  c.on('close', (code) => { clearTimeout(t); console.log(out.slice(0, opts.max || 6000)); console.log(`-------- code ${code} ${killed ? 'KILLED ' : ''}${Date.now() - t0} ms`); ok(out); });
+  c.on('exit', async (code) => { await new Promise((r) => setTimeout(r, 1200)); clearTimeout(t); console.log(out.slice(0, opts.max || 6000)); console.log(`-------- code ${code} ${killed ? 'KILLED ' : ''}${Date.now() - t0} ms`); c.stdout.destroy(); c.stderr.destroy(); ok(out); });
 });
 const ps = (cmd) => ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', cmd];
 for (const [id, url] of [['gemini', 'https://antigravity.google/cli/install.ps1'], ['muse', 'https://dev.meta.ai/install.ps1'], ['codex', 'https://chatgpt.com/codex/install.ps1'], ['claude', 'https://claude.ai/install.ps1']]) {
@@ -34,4 +34,5 @@ for (const n of ['agy', 'muse', 'codex', 'claude']) {
   if (n === 'codex') { await run(b, ['login', 'status'], 20000); await run(b, ['login'], 20000); }
   if (n === 'claude') { await run(b, ['auth', 'status'], 20000); await run(b, ['auth', 'login'], 20000); await run(b, ['auth', 'login'], 20000, 'claude auth login, stdin open', { keep: true }); await run(b, ['auth', 'login', '--help'], 20000); }
 }
+setTimeout(() => process.exit(0), 500);
 console.log(fs.existsSync(path.join(H, '.config', 'muse')) && fs.readdirSync(path.join(H, '.config', 'muse')));
