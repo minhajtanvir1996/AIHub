@@ -82,6 +82,7 @@ export function saveTeam(groupId, team, before = []) {
 export const fromReady = (ids) => ids.map((id) => store.get('member', id)).filter((m) => m && !m.groupId).map((m) => ({ key: m.id, ...onReadyAi(pattern(m)) }));
 /** Whoever starts from a ready member starts on an AI that works here. */
 function onReadyAi(m) {
-  const to = works(m.engine) ? m.engine : firstChoice();
+  // right after the first start nothing is known yet, and then nobody is moved
+  const to = works(m.engine) || !store.get('engine', m.engine) ? m.engine : firstChoice();
   return to === m.engine ? m : { ...m, engine: to, model: '', backup: m.backup === to ? '' : m.backup };
 }

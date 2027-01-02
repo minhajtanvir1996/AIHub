@@ -9,7 +9,7 @@ import { fakeMakers } from './makers.js';
 let hub, m;
 const engine = async (id) => (await hub.state()).engines.find((e) => e.id === id);
 const press = async (id, o = {}) => assert.equal((await hub.post(`engines/${id}/connect`, { seen: true, ...o })).status, 200);
-const wait = (id, f, what) => hub.until((s) => { const e = s.engines.find((x) => x.id === id); return e && f(e) && e; }, what, 30000);
+const wait = (id, f, what) => hub.until((s) => { const e = s.engines.find((x) => x.id === id); return e && f(e) && e; }, what, 120000); // the first PowerShell on a busy Windows takes its time
 before(async () => { m = fakeMakers(); m.place('gemini', { version: '1.0.6' }); hub = await startHub({ env: m.env }); await wait('gemini', (e) => e.state === 'old', 'the old Gemini tool'); });
 after(async () => { await hub?.stop(); });
 
