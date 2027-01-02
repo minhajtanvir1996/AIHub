@@ -18,7 +18,7 @@ By Minhajul Abadin, Raven Communication.
 1. Double-click the file, choose the language and press **Install**.
 2. AI Hub opens in its own window. Later, open it from the icon on the desktop or in the Start menu.
 3. Look around with a group that has **Run with the demo AI** switched on. It needs no sign-in.
-4. Then open **AI connections** and take the three steps for one AI: install, sign in, try. Every AI runs through its maker's own tool, and AI Hub shows what will be installed before you say yes.
+4. Then open **AI connections** and press **Sign in with your account** for one AI. AI Hub fetches the maker's own tool by itself, the maker's sign-in page opens in your browser, and when you have signed in, one tiny question shows that it works.
 
 Closing the window closes AI Hub. If work is going on, it asks whether the work should go on without the window, or stop.
 
@@ -120,12 +120,16 @@ Twelve members are ready to start from. Their names are Bangla words that say wh
 
 ## The AIs
 
+![Signing in to the AIs](docs/en/ai.png)
+
 | AI | Tool it runs through | What it can do here |
 |---|---|---|
 | Claude | [Claude Code](https://code.claude.com/docs) | files, commands, web, browser |
 | ChatGPT | [Codex](https://learn.chatgpt.com/docs/non-interactive-mode) | files, commands, web, browser |
 | Gemini | [Antigravity CLI](https://antigravity.google/docs/cli/headless/) | files and texts |
-| Muse | Muse Code | files and commands, not confirmed yet |
+| Muse | [Muse Code](https://dev.meta.ai) | files and commands, not confirmed yet |
+
+One press does the rest: AI Hub runs the maker's own installer from the maker's own address without a window, opens the maker's own sign-in in your browser and waits until the tool says that you are signed in. The terms of each maker apply to its tool. New members start on an AI that is ready on your PC, and a group whose AI is not ready moves to another one with one button.
 
 AI Hub starts the maker's own program on your PC. It never asks for, sees or stores your passwords or sign-in tokens. API keys on your PC are ignored unless you allow them in Settings, so there is no surprise bill. What an AI reads for its work goes to that AI's maker, as it does when you use the tool yourself.
 
@@ -153,7 +157,7 @@ This is a lock on the doors, not a prison. An AI that is allowed to run programs
 
 ## Checked and not checked
 
-Every push is tested on Windows and Linux: the whole path from plan to report, returns, hand-overs, clashes, undo, stop, restart, the lock, and who may reach the dashboard. The real Claude Code program runs in these tests on both, and the real Codex on Linux, with a make-believe model in place of the account. Not checked yet: signed-in accounts, Gemini and Muse with their real programs, Codex on Windows, and Windows 10.
+Every push is tested on Windows and Linux: the whole path from plan to report, returns, hand-overs, clashes, undo, stop, restart, the lock, and who may reach the dashboard. The real Claude Code program runs in these tests on both, and the real Codex on Linux, with a make-believe model in place of the account. Before the installer is published, the real tools of all four makers are fetched on Windows with the button, up to the page where a person has to sign in. Not checked there: signed-in accounts, so what Gemini and Muse answer for real, and Windows 10.
 
 ## For developers
 
