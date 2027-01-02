@@ -74,7 +74,7 @@ test('a demo job and everything around it, button by button', { skip, timeout: 1
     await button('I sent it').click(); await page.getByLabel(/^Show sent/).check(); await see('You sent it');
     await hub.post(`groups/${g.id}/say`, { text: 'Another' }); await button('Drop').click(); await see('Dropped');
 
-    await open(`/group/${g.id}/team`); await button('Close the group').click(); await hub.until((x) => !x.groups.some((y) => y.id === g.id), 'the group to close');
+    await open(`/group/${g.id}/team`); await button('Close the group').click(); await hub.until((x) => !x.groups.some((y) => y.id === g.id), 'the group to close'); await page.waitForURL(/#\/$/);
     assert.equal((await hub.state()).groups.length, 2);
 
     await open('/people'); await page.locator('.person').first().click(); await button('Edit').click(); await page.getByLabel('Role').fill('Boss of all'); await button('Save').click(); await see('Boss of all');
