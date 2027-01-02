@@ -98,6 +98,7 @@ Window makers "$Pics\ai.png"
 Shoot 'after-sign-ins'
 Ok 'no window of a maker was opened' (-not (Get-Process powershell, cmd -ErrorAction SilentlyContinue | Where-Object MainWindowTitle))
 Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+& $nodeForTests --disable-warning=ExperimentalWarning "$here\muse-echo.mjs"; if ($LASTEXITCODE) { throw 'NOT OK: muse echo' }
 Window signing "$Pics\signing.png"
 Shoot 'sign-in-browser'
 "browsers: $((Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Group-Object Name | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', ')"

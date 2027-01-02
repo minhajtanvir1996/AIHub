@@ -33,6 +33,7 @@ else if (old && args[0] === 'update') { if (has('no-update')) no('Error: update 
 else if (old) no('flags provided but not defined: -input-format\nUsage of agy.exe:\n  --add-dir  Add a directory to the workspace (repeatable) (default [])', 2);
 else if (a === 'auth status') say(JSON.stringify({ loggedIn: has('signed') }));
 else if (a === 'login status') { if (has('signed')) say('Logged in using ChatGPT'); else no('Not logged in'); }
+else if (a === 'usage') { if (has('signed')) say('Plan: 90% left'); else no('muse usage: not logged in: run `muse login` first'); }
 else if (a === 'login --status') { if (has('signed')) say('Signed in'); else no("Error: not signed in; run 'agy login' to sign in"); }
 else if (a === 'login' || a === 'auth login') { await signIn(); process.exit(); }
 else {
@@ -43,5 +44,5 @@ else {
   else if (tool === 'claude') print({ type: 'result', is_error: !!why, result: why || 'ready', usage: {} });
   else if (tool === 'codex') { if (why) print({ type: 'turn.failed', error: { message: why } }); else { print({ type: 'item.completed', item: { type: 'agent_message', text: 'ready' } }); print({ type: 'turn.completed', usage: {} }); } }
   else if (tool === 'agy') print({ event: 'result', result: { status: 'SUCCESS', response: 'ready\n', usage: {} } });
-  else print({ payload_type: 'run.terminal.completed', payload: { text: 'ready' } });
+  else { print({ payload_type: 'run.usage', payload: { models: [{ input_tokens: 9, cached_tokens: 2, output_tokens: 3, reasoning_tokens: 1 }] } }); print({ payload_type: 'run.terminal.completed', payload: { kind: 'run_terminal', terminal: 'completed', text: 'ready\r\n', reason: null } }); }
 }

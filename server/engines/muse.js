@@ -1,13 +1,13 @@
-// Muse, through the installed Muse Code. Whether a Muse subscription sign-in works this way is not confirmed yet.
+// Muse, through the installed Muse Code. Its output is checked with the real program and its built-in echo, not yet with a signed-in account.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cleanEnv, runLines } from './proc.js';
+import { askOnce, cleanEnv, runLines } from './proc.js';
 
-export function argsFor({ promptFile, model }) {
+export function argsFor({ promptFile, model, extra = [] }) {
   const a = ['exec', '--json', '--approval-mode', 'never', '--trust-workspace', '--contributor-mode', 'off', '--prompt-file', promptFile];
   if (model) a.push('--model', model);
-  return a;
+  return a.concat(extra);
 }
 
 export default {
@@ -22,18 +22,19 @@ export default {
   signInArgs: ['login'],
   // it prints a page and a code and opens nothing itself
   signInByCode: /code matches:\s+([A-Z0-9]{3,8}-[A-Z0-9]{3,8})/,
-  // It has no command that tells, so look whether its sign-in file is there. What is in the file is never read.
-  async signedIn() {
+  // Without its sign-in file nobody is signed in. With it, the tool itself is asked. What is in the file is never read.
+  async signedIn(bin) {
     const file = process.env.MUSE_AUTH_PATH || path.join(os.homedir(), '.config', 'muse', 'auth.json');
-    try { return fs.statSync(file).size > 2; } catch { return false; }
+    if (!fs.existsSync(file)) return false;
+    return !/not logged in/i.test((await askOnce(bin, ['usage'])).out);
   },
-  async run({ bin, cwd, prompt, model, runDir, signal, clock, onEvent }) {
+  async run({ bin, cwd, prompt, model, extra, runDir, signal, clock, onEvent }) {
     const promptFile = path.join(runDir, 'prompt.txt');
     fs.writeFileSync(promptFile, prompt, { mode: 0o600 });
     let text = '', error = '', ok = false;
     const usage = { in: 0, cached: 0, out: 0 };
     const r = await runLines({
-      bin, args: argsFor({ promptFile, model }), cwd, signal, clock, env: cleanEnv(),
+      bin, args: argsFor({ promptFile, model, extra }), cwd, signal, clock, env: cleanEnv(),
       onLine(line) {
         let m;
         try { m = JSON.parse(line); } catch { return; }
@@ -41,8 +42,8 @@ export default {
         if (type === 'run.output.delta') text += p.text || p.delta || '';
         else if (type === 'run.terminal.completed') { ok = true; if (p.text) text = p.text; }
         else if (type.startsWith('run.terminal.')) error = String(p.reason || p.message || type);
-        else if (type === 'task.lifecycle.proposed' && String(p.kind || '').startsWith('tool.')) onEvent({ type: 'act', tool: 'other', text: String(p.kind).slice(5, 80) });
-        else if (type === 'run.usage') { usage.in = p.input_tokens || usage.in; usage.out = p.output_tokens || usage.out; }
+        else if (type === 'task.lifecycle.proposed' && /^tool\./.test(p.event?.task_kind || '')) onEvent({ type: 'act', tool: 'other', text: p.event.task_kind.slice(5, 80) });
+        else if (type === 'run.usage') for (const u of p.models || []) { usage.in += (u.input_tokens || 0) - (u.cached_tokens || 0); usage.cached += u.cached_tokens || 0; usage.out += (u.output_tokens || 0) + (u.reasoning_tokens || 0); }
       },
     });
     if (text) onEvent({ type: 'text', text });
