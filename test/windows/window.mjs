@@ -35,16 +35,36 @@ const steps = {
     await post(`groups/${g.id}/say`, { text: 'একটা ছোট দোকানের সাইট বানাও' });
     await until((s) => s.runs.some((r) => r.groupId === g.id && r.status === 'running' && r.kind === 'work'), 'work');
   },
-  // the button on the page "AI connections", with the maker's real installer (no account is used)
-  async install() {
+  // The one button of every AI, with the makers' real installers and real sign-ins, up to where a person has to sign in. No account is used.
+  async makers() {
     await page.evaluate(() => { location.hash = '#/ai'; });
-    const card = page.locator('.engine', { hasText: 'Anthropic' });
-    await card.getByRole('button', { name: 'দেখি কী ইনস্টল হবে' }).click();
-    await page.getByText('irm https://claude.ai/install.ps1 | iex').waitFor();
-    await page.getByRole('button', { name: 'হ্যাঁ, ইনস্টল করো' }).click();
-    const e = await until((s) => s.engines.find((x) => x.id === 'claude' && x.state !== 'missing'), 'Claude Code');
-    console.log('found Claude Code', e.version, e.state);
-    await card.getByText('আপনার অ্যাকাউন্টে সাইন ইন').waitFor();
+    const look = (x) => JSON.stringify({ state: x.state, version: x.version, step: x.setup?.step, where: x.setup?.where, kind: x.setup?.kind, raw: x.setup?.raw, link: x.setup?.link?.slice(0, 60) });
+    const bad = [];
+    for (const [id, maker, account] of [['gemini', 'Google', 'Google'], ['codex', 'OpenAI', 'ChatGPT'], ['claude', 'Anthropic', 'Claude'], ['muse', 'Meta', 'Meta']]) {
+      const card = page.locator('.engine', { hasText: maker }), now = async () => (await state()).engines.find((x) => x.id === id);
+      console.log(`${id} before: ${look(await now())}`);
+      const t0 = Date.now();
+      await card.getByRole('button', { name: `${account} অ্যাকাউন্ট দিয়ে সাইন ইন` }).click();
+      let e;
+      for (let i = 0; i < 1000; i++) { e = await now(); if (['sign', 'failed', 'test'].includes(e.setup?.step) || !e.setup) break; await new Promise((r) => setTimeout(r, 300)); }
+      console.log(`${id} after ${Math.round((Date.now() - t0) / 1000)} s: ${look(e)}`);
+      await new Promise((r) => setTimeout(r, 12000));
+      e = await now();
+      console.log(`${id} 12 s later: ${look(e)}`);
+      if (picture) await page.screenshot({ path: picture.replace('.png', `-${id}.png`) });
+      if (e.setup?.step !== 'sign') { bad.push(id); continue; }
+      await card.getByRole('button', { name: 'থাক' }).click();
+      e = await until((s) => s.engines.find((x) => x.id === id && !x.setup), `the cancel of ${id}`);
+      if (e.state !== 'signed_out') bad.push(`${id}: ${e.state}`);
+    }
+    assert.deepEqual(bad, []);
+  },
+  // stays at the sign-in, with the browser open
+  async signing() {
+    await page.evaluate(() => { location.hash = '#/ai'; });
+    await page.locator('.engine', { hasText: 'Google' }).getByRole('button', { name: 'Google অ্যাকাউন্ট দিয়ে সাইন ইন' }).click();
+    await until((s) => s.engines.find((x) => x.id === 'gemini' && x.setup?.step === 'sign' && x.setup.link), 'the sign-in of Gemini');
+    await new Promise((r) => setTimeout(r, 6000));
   },
   async go() { await page.evaluate((h) => { location.hash = h; }, process.env.HASH); },
 };

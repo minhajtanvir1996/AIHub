@@ -81,11 +81,32 @@ Ok 'the browser shows it, and the small window stays' ((Get-Process AIHub).MainW
 & $exe --quit | Out-Null; Wait-For 'and it ends as well' { (Ours).Count -eq 0 }
 Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
-'--- installing an AI tool from the page'
+'--- one button per AI, with the real tools of the makers'
+# the Gemini tool as old as on the PC where it failed, if its maker still gives it out
+try {
+  $r = Invoke-RestMethod 'https://api.github.com/repos/google-antigravity/antigravity-cli/releases/tags/1.0.6'
+  "assets: $($r.assets.name -join ', ')"
+  $a = $r.assets | Where-Object name -match 'windows.*(x64|amd64|x86_64)' | Select-Object -First 1
+  $tmp = "$env:TEMP\oldagy"; New-Item -ItemType Directory $tmp, "$env:LOCALAPPDATA\agy\bin" -Force | Out-Null
+  Invoke-WebRequest $a.browser_download_url -OutFile "$tmp\$($a.name)"
+  if ($a.name -like '*.zip') { Expand-Archive "$tmp\$($a.name)" $tmp -Force } elseif ($a.name -match 'tar|tgz') { tar -xf "$tmp\$($a.name)" -C $tmp }
+  $f = Get-ChildItem $tmp -Recurse -Filter *.exe | Select-Object -First 1; Copy-Item $f.FullName "$env:LOCALAPPDATA\agy\bin\agy.exe"
+  "old Gemini tool: $($f.Name), $(& "$env:LOCALAPPDATA\agy\bin\agy.exe" --version 2>&1)"
+} catch { "no old Gemini tool: $_" }
 Start-Hub
-Window install "$Pics\ai.png"
-Shoot 'install-window'
-Get-Process powershell -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Stop-Process -Force
+Window makers "$Pics\ai.png"
+Shoot 'after-sign-ins'
+Ok 'no window of a maker was opened' (-not (Get-Process powershell, cmd -ErrorAction SilentlyContinue | Where-Object MainWindowTitle))
+Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+Window signing "$Pics\signing.png"
+Shoot 'sign-in-browser'
+"browsers: $((Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Group-Object Name | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', ')"
+Ok 'the sign-in tool runs' (Get-Process agy -ErrorAction SilentlyContinue)
+& $exe --quit | Out-Null; Wait-For 'AI Hub ends' { (Ours).Count -eq 0 }
+Wait-For 'the sign-in tool ends with it' { -not (Get-Process agy -ErrorAction SilentlyContinue) }
+Ok 'the browser of the person stays open' (@(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue).Count -gt 0)
+Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Hub; Window go ''
 
 '--- uninstall'
 $un = ($reg.UninstallString -replace '"', '')
