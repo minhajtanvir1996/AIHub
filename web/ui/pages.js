@@ -104,7 +104,7 @@ const WHO = () => ({
   claude: L('Claude-এর Pro, Max, Ultra বা Team প্ল্যান লাগে। বিনা পয়সার অ্যাকাউন্টে চলে না।', 'Needs a Claude Pro, Max, Ultra or Team plan. The free account does not work.'),
   codex: L('ChatGPT-র যে প্ল্যানে Codex আছে, সেটা লাগে, যেমন Plus বা Pro।', 'Needs a ChatGPT plan that includes Codex, such as Plus or Pro.'),
   gemini: L('আপনার Google অ্যাকাউন্টে চলে। ফাইল আর লেখার কাজ পারে, কমান্ড আর ব্রাউজার এখনো না।', 'Runs on your Google account. Does files and texts. No commands or browser yet.'),
-  muse: L('আপনার Meta অ্যাকাউন্টে চলে।', 'Runs on your Meta account.'),
+  muse: L('আপনার Meta অ্যাকাউন্টে চলে। ফাইল আর লেখার কাজ পারে, কমান্ড চলবে কি না এখনো নিশ্চিত না।', 'Runs on your Meta account. Does files and texts. Whether commands run is not certain yet.'),
 });
 
 /** What one press does, said before it is pressed. */
