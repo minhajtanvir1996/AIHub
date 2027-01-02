@@ -1,5 +1,5 @@
 // Building blocks shared by the pages.
-import { html, useEffect, useRef, useState, db, waiting, L, T, num, when, clock, since, member, group, engine, engineOf, jobOf, lastJob, tasksOf, runsNow, go, act, Icon, reason, problem, post, toast, errorText, folderText, call, logSubs, isBn, open } from './lib.js';
+import { html, useEffect, useRef, useState, db, waiting, L, T, num, when, clock, since, member, group, engine, engineOf, jobOf, lastJob, tasksOf, runsNow, go, act, Icon, reason, problem, trouble, works, readyAi, inBn, post, toast, errorText, folderText, call, logSubs, isBn, open } from './lib.js';
 
 export const Avatar = ({ id, size = 40, crown, ring }) => { const m = member(id); return html`<span class=${`avatar ${ring ? `ring s-${ring}` : ''}`} style=${{ width: `${size}px`, height: `${size}px` }} title=${`${T(m.name)}, ${T(m.title)}`}><img src=${`avatars/${m.avatar}.svg`} alt=${T(m.name)} />${crown && html`<i class="crown"><${Icon} n="crown" size=${Math.max(12, size * 0.34)} /></i>`}</span>`; };
 
@@ -27,6 +27,23 @@ export function Do({ run, children, ...p }) {
 export const Empty = ({ icon, title, children }) => html`<div class="empty"><${Icon} n=${icon} size=${30} /><h3>${title}</h3><div>${children}</div></div>`;
 export const Field = ({ label, hint, children }) => html`<label class="field"><span class="label">${label}</span>${children}${hint && html`<span class="hint">${hint}</span>`}</label>`;
 export const Check = ({ on, set, children, hint }) => html`<label class="check"><input type="checkbox" checked=${on} onChange=${(e) => set(e.target.checked)} /><span>${children}${hint && html`<small>${hint}</small>`}</span></label>`;
+
+/** The tool's own words, folded away. */
+export const Raw = ({ text }) => (text ? html`<details class="raw"><summary>${L('বিস্তারিত', 'Details')}</summary><pre>${text}</pre><${Button} small icon="copy" onClick=${() => copyText(text)}>${L('কপি', 'Copy')}<//></details>` : null);
+const AI_PAGE = ['auth', 'signed_out', 'missing', 'old'];
+/** What went wrong and what to press, for a stored "kind: words of the tool". */
+export function Trouble({ t, name, before }) {
+  const x = trouble(t, name);
+  return html`<div class="trouble"><p class="alarm">${before ? `${before} ` : ''}${x.say}</p>${x.press && html`<p>${x.press}</p>`}${AI_PAGE.includes(x.kind) && html`<a class="btn plain small" href="#/ai"><${Icon} n="plug" size=${16} /><span>${L('AI সংযোগ খুলুন', 'Open AI connections')}</span></a>`}<${Raw} text=${x.raw} /></div>`;
+}
+/** Some members are on an AI that is not ready here. One press moves them all to one that is. */
+export function NotReady({ members, move }) {
+  const off = members.filter((m) => !works(m.engine));
+  if (!off.length) return null;
+  const to = readyAi(), list = [...new Set(off.map((m) => engine(m.engine).name))], names = list.join(', '), at = list.map(inBn).join(', ');
+  return html`<div class="not-ready" role="status"><${Icon} n="alert" size=${22} /><p><b>${off.length === members.length ? L(`এই দলের সবাই ${at} আছে, যেটা এখনো চালু না।`, `Everybody in this team is on ${names}, which is not ready yet.`) : L(`${num(off.length)} জন সদস্য ${at} আছে, যেটা এখনো চালু না।`, `${off.length} member(s) are on ${names}, which is not ready yet.`)}</b> ${to ? L(`এই পিসিতে ${to.name} প্রস্তুত আছে।`, `${to.name} is ready on this computer.`) : L('যেকোনো একটা AI-তে সাইন ইন করলেই কাজ শুরু করা যায়।', 'Sign in to any one AI to start.')}</p>
+    <div class="row wrap">${to && html`<${Do} kind="main" icon="check" run=${() => move(to.id)}>${L(`${off.length === members.length ? 'সবাইকে' : off.length > 1 ? 'এদের' : 'একে'} ${inBn(to.name)} দিন`, `Move ${off.length > 1 ? 'them' : 'it'} to ${to.name}`)}<//>`}<a class=${`btn ${to ? 'plain' : 'main'}`} href="#/ai"><${Icon} n="plug" size=${18} /><span>${to ? L(`${names} চালু করুন`, `Set up ${names}`) : L('AI-তে সাইন ইন করুন', 'Sign in to an AI')}</span></a></div></div>`;
+}
 
 /** `filled` is true when closing would lose what the boss wrote. */
 export function Modal({ title, close, children, wide, foot, filled }) {
@@ -156,12 +173,12 @@ export function TaskView({ id, close }) {
       <span class="who"><${Avatar} id=${t.owner} size=${26} />${T(member(t.owner).name)} ${L('করছে', 'does it')}</span>
       ${t.checker ? html`<span class="who"><${Avatar} id=${t.checker} size=${26} />${T(member(t.checker).name)} ${L('পরীক্ষা করছে', 'checks it')}</span>` : html`<span class="hint">${L('ফল সোজা টেস্ট রিপোর্টে', 'The result is a test report')}</span>`}
       ${t.returns > 0 && html`<span class="hint">${L(`${num(t.returns)} বার ফেরত এসেছে`, `came back ${t.returns} time(s)`)}</span>`}</div>
-    ${t.why && t.why !== 'limit' && html`<p class="alarm">${problem(t.why)}</p>`}
+    ${t.why && t.why !== 'limit' && html`<${Trouble} t=${t.why} />`}
     <dl class="facts"><dt>${L('কী করতে হবে', 'What to do')}</dt><dd>${t.details}</dd><dt>${L('কী হলে শেষ', 'Done when')}</dt><dd>${t.done_when}</dd>
       ${t.result && html`<dt>${L('যে করেছে তার কথা', 'The maker says')}</dt><dd>${t.result}</dd>`}${t.checkSays && html`<dt>${L('পরীক্ষকের কথা', 'The checker says')}</dt><dd>${t.checkSays}</dd>`}
       ${files.length > 0 && html`<dt>${L('ফাইল', 'Files')}</dt><dd class="files">${files.map(([f, s]) => html`<code class=${s === '+' ? 'add' : s === '-' ? 'cut' : ''}>${s} ${f}</code>`)}</dd>`}</dl>
     ${free && html`<${Field} label=${L('যে কাজটা করবে তাকে নোট', 'A note for the one who does it')}><textarea rows="2" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea><//>`}
-    ${runs.length > 0 && html`<h3>${L('কতবার চলেছে', 'Runs')}</h3><ul class="runs">${runs.map((r) => html`<li><button onClick=${() => setRun(run === r.id ? null : r.id)}><${Avatar} id=${r.memberId} size=${26} /><span>${T(member(r.memberId).name)}, ${engine(r.engine).name}</span><span class="hint">${when(r.startedAt)}, ${since(r.startedAt, r.endedAt || Date.now())}</span><span class="hint">${r.status === 'running' ? actText(r) : r.status === 'ok' ? '' : problem(r.problem)}</span></button>${run === r.id && html`<${RunLog} id=${r.id} />`}</li>`)}</ul>`}
+    ${runs.length > 0 && html`<h3>${L('কতবার চলেছে', 'Runs')}</h3><ul class="runs">${runs.map((r) => html`<li><button onClick=${() => setRun(run === r.id ? null : r.id)}><${Avatar} id=${r.memberId} size=${26} /><span>${T(member(r.memberId).name)}, ${engine(r.engine).name}</span><span class="hint">${when(r.startedAt)}, ${since(r.startedAt, r.endedAt || Date.now())}</span><span class="hint">${r.status === 'running' ? actText(r) : r.status === 'ok' ? '' : problem(r.problem, engine(r.engine).name)}</span></button>${run === r.id && html`<${RunLog} id=${r.id} />`}</li>`)}</ul>`}
   <//>`;
 }
 

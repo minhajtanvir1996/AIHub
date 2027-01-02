@@ -19,7 +19,9 @@ export default {
   name: 'ChatGPT', maker: 'OpenAI', bin: 'codex',
   caps: { files: true, run: true, web: true, browser: true },
   source: 'chatgpt.com',
-  install: { win: 'irm https://chatgpt.com/codex/install.ps1 | iex', bypass: true, other: 'npm install -g @openai/codex' },
+  tool: 'Codex',
+  install: { win: 'irm https://chatgpt.com/codex/install.ps1 | iex', bypass: true, env: { CODEX_NON_INTERACTIVE: '1' }, other: 'npm install -g @openai/codex' },
+  signInHosts: ['openai.com', 'chatgpt.com'],
   signInArgs: ['login'],
   async signedIn(bin) {
     const r = await askOnce(bin, ['login', 'status']);

@@ -8,9 +8,10 @@ import { bus, settings, store } from './store.js';
 import { seed } from './people.js';
 import { upgrade } from './upgrade.js';
 import { api, onQuit } from './api.js';
-import { openInBrowser, tellApp } from './desk.js';
+import { heard, openInBrowser, tellApp } from './desk.js';
 import { handleMcp } from './mcp.js';
 import { inspectAll } from './engines/index.js';
+import { forgetSetups } from './engines/connect.js';
 import { killAll } from './engines/proc.js';
 import { closeAll } from './browser.js';
 import { expireOld } from './approvals.js';
@@ -121,6 +122,7 @@ server.listen(PORT, '127.0.0.1', () => {
   const address = `${ORIGIN}/?key=${key}`;
   if (IN_APP) { console.log(`AI Hub ${VERSION} is running. Data: ${DATA}`); tellBusy(); showKey(); } else console.log(`\n  AI Hub ${VERSION} is running.\n\n  Open:  ${address}\n\n  Data:  ${DATA}\n  Keep this window open while you work. Close it to stop AI Hub.\n`);
   if (process.argv.includes('--open')) openInBrowser(address);
+  forgetSetups();
   inspectAll().catch(() => {});
 });
 // ---- the installed program ----
@@ -140,7 +142,7 @@ if (IN_APP) {
     buf += d;
     const lines = buf.split(/\r?\n/);
     buf = lines.pop();
-    for (const l of lines) { if (l.includes('quit')) goodbye(); else if (l.includes('show')) showKey(); }
+    for (const l of lines) { const w = l.trim().split(' '); if (w[0] === 'quit') goodbye(); else if (w[0] === 'show') showKey(); else heard(w); }
   });
   process.stdin.on('end', () => goodbye()); // the program is gone
   process.stdin.on('error', () => goodbye());

@@ -175,6 +175,8 @@ sealed class Hub : Form
             if (what == "show") ShowPage(Str(m, "url"));
             else if (what == "browse") Browse(Str(m, "url"));
             else if (what == "window") OpenWindow(Str(m, "line"));
+            else if (what == "start") StartOutside(Str(m, "id"), Str(m, "file"), Str(m, "line"), Str(m, "path"));
+            else if (what == "end") EndOutside(Str(m, "id"));
             else if (what == "state") State(m);
         });
     }
@@ -202,6 +204,37 @@ sealed class Hub : Form
         var file = name == "cmd.exe" ? Path.Combine(system, "cmd.exe") : name == "powershell.exe" ? Path.Combine(system, "WindowsPowerShell", "v1.0", "powershell.exe") : null;
         if (file == null) return;
         try { Process.Start(new ProcessStartInfo(file, line.Substring(cut + 1)) { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }); }
+        catch (Exception e) { Log(e.Message); }
+    }
+
+    /// <summary>A maker's own sign-in without a window. It opens the boss's browser, and a browser must not end together with AI Hub, so this too runs outside the cage.</summary>
+    readonly Dictionary<string, Process> outside = new Dictionary<string, Process>();
+    void StartOutside(string id, string file, string line, string path)
+    {
+        try
+        {
+            var i = new ProcessStartInfo(file, line) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
+            i.StandardOutputEncoding = i.StandardErrorEncoding = new UTF8Encoding(false);
+            if (path != "") i.EnvironmentVariables["PATH"] = path;
+            var p = new Process { StartInfo = i, EnableRaisingEvents = true };
+            DataReceivedEventHandler heard = delegate(object s, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) Later(delegate { Tell("out " + id + " " + Convert.ToBase64String(Encoding.UTF8.GetBytes(e.Data))); }); };
+            p.OutputDataReceived += heard;
+            p.ErrorDataReceived += heard;
+            // the browser may hold on to the lines of the tool, so only the end of the tool itself counts
+            p.Exited += delegate { int code = p.ExitCode; Thread.Sleep(300); Later(delegate { outside.Remove(id); Tell("over " + id + " " + code); }); };
+            outside[id] = p;
+            p.Start();
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+        }
+        catch (Exception e) { outside.Remove(id); Tell("out " + id + " " + Convert.ToBase64String(Encoding.UTF8.GetBytes(e.Message))); Tell("over " + id + " -1"); }
+    }
+    /// <summary>Ends the sign-in tool and its own helpers. The browser it opened is nobody's child any more.</summary>
+    void EndOutside(string id)
+    {
+        Process p;
+        if (!outside.TryGetValue(id, out p)) return;
+        try { if (!p.HasExited) Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "taskkill.exe"), "/pid " + p.Id + " /T /F") { UseShellExecute = false, CreateNoWindow = true }); }
         catch (Exception e) { Log(e.Message); }
     }
     void Browse(string url)
@@ -363,6 +396,7 @@ sealed class Hub : Form
     {
         ending = true;
         tray.Visible = false;
+        foreach (var id in new List<string>(outside.Keys)) EndOutside(id);
         if (cage != null) cage.Dispose();
         Close();
         Application.Exit();

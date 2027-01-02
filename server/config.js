@@ -4,10 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WEB = path.join(ROOT, 'web');
 export const IS_WIN = process.platform === 'win32';
+// a newer PowerShell leaves its own list here, and then the one of Windows, which the makers' installers use, can't find its parts
+if (IS_WIN) for (const k of Object.keys(process.env)) if (k.toUpperCase() === 'PSMODULEPATH') delete process.env[k];
 
 function defaultDataDir() {
   if (process.env.AIHUB_DATA) return path.resolve(process.env.AIHUB_DATA);

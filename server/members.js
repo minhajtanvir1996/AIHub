@@ -1,7 +1,7 @@
 // Members. A "ready member" has no groupId and is only a pattern to start from.
 // Everybody in a group is a record of that group alone, so a change in one group never touches another.
 import { store, newId } from './store.js';
-import { ENGINES } from './engines/index.js';
+import { ENGINES, firstChoice, works } from './engines/index.js';
 import { PEOPLE } from './people.js';
 
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
@@ -22,7 +22,7 @@ export function cleanMember(b, old = {}) {
   if (!m.name.bn) return { error: 'name' };
   if (!m.title.bn) m.title = { bn: 'সদস্য', en: 'Member' };
   m.avatar = PEOPLE.some((p) => p.id === b.avatar) ? b.avatar : m.avatar || 'sohayok';
-  m.engine = ENGINES[b.engine] && b.engine !== 'demo' ? b.engine : m.engine || 'claude';
+  m.engine = ENGINES[b.engine] && b.engine !== 'demo' ? b.engine : m.engine || firstChoice();
   if ('backup' in b || m.backup === undefined) m.backup = ENGINES[b.backup] && b.backup !== 'demo' ? b.backup : '';
   if (m.backup === m.engine) m.backup = '';
   if ('model' in b || m.model === undefined) m.model = /^[\w.:/[\]-]{1,80}$/.test(str(b.model, 80)) ? str(b.model, 80) : '';
@@ -79,4 +79,9 @@ export function saveTeam(groupId, team, before = []) {
 }
 
 /** Ready members picked by id become members of the new group. */
-export const fromReady = (ids) => ids.map((id) => store.get('member', id)).filter((m) => m && !m.groupId).map((m) => ({ key: m.id, ...pattern(m) }));
+export const fromReady = (ids) => ids.map((id) => store.get('member', id)).filter((m) => m && !m.groupId).map((m) => ({ key: m.id, ...onReadyAi(pattern(m)) }));
+/** Whoever starts from a ready member starts on an AI that works here. */
+function onReadyAi(m) {
+  const to = works(m.engine) ? m.engine : firstChoice();
+  return to === m.engine ? m : { ...m, engine: to, model: '', backup: m.backup === to ? '' : m.backup };
+}

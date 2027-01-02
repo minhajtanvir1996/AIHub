@@ -1,7 +1,8 @@
 // Everything the dashboard can ask for or do. Reached only with the boss's own cookie (see index.js).
 import { store, newId, settings, journal } from './store.js';
 import { DEFAULT_GROUP_RULES, IN_APP, IS_WIN, VERSION } from './config.js';
-import { ENGINES, inspect, inspectAll, openInstall, openSignIn, runEngine } from './engines/index.js';
+import { ENGINES, inspect, inspectAll, isReady, works } from './engines/index.js';
+import { connect, installLine, isGoing, stopConnect, tryOut } from './engines/connect.js';
 import { answer } from './approvals.js';
 import { PEOPLE, TEAMS } from './people.js';
 import { cleanMember, fromReady, pattern, planTeam, sameName, saveTeam } from './members.js';
@@ -19,7 +20,7 @@ function state() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return {
     version: VERSION, windows: IS_WIN, app: IN_APP, settings: settings(), book: store.get('book', 'main') || { id: 'main' },
-    engines: Object.keys(ENGINES).map((id) => store.get('engine', id)).filter(Boolean).map((e) => ({ ...e, install: ENGINES[e.id]?.install, source: ENGINES[e.id]?.source, canInstall: IS_WIN && !!ENGINES[e.id]?.install?.win, canOpenSignIn: IS_WIN && !!ENGINES[e.id]?.signInArgs })),
+    engines: Object.keys(ENGINES).map((id) => store.get('engine', id)).filter(Boolean).map((e) => ({ ...e, tool: ENGINES[e.id]?.tool, source: ENGINES[e.id]?.source, line: e.id === 'demo' ? '' : installLine(e.id) })),
     members: store.list('member'), groups: store.list('group'), jobs: last('job', 300), tasks: last('task', 1500).map(taskView), messages: last('message', 1500),
     runs: last('run', 600), approvals: last('approval', 300), changes: last('change', 300), reports: last('report', 100), drafts: last('draft', 300),
     browsers: store.list('browser'), services: store.list('service'), journal: last('journal', 300), teams: TEAMS, savedTeams: store.list('team'), defaultRules: DEFAULT_GROUP_RULES,
@@ -103,6 +104,18 @@ const routes = {
     const doc = store.patch('group', id, { ...g.value, folder });
     return { data: { ...doc, members: doc.memberIds.map((m) => store.get('member', m)) } };
   },
+  // everybody whose AI is not ready here moves to one that is
+  'POST groups/:id/move-ai': (b, [id]) => {
+    const g = store.get('group', id);
+    if (!g || b.to === 'demo' || !isReady(b.to)) return bad(g ? 'not_ready' : 'missing');
+    const moved = g.memberIds.map((m) => store.get('member', m)).filter((m) => m && !works(m.engine));
+    for (const m of moved) store.patch('member', m.id, { engine: b.to, model: '', backup: m.backup === b.to ? '' : m.backup });
+    if (moved.length) journal(`${moved.length} member(s) moved to ${ENGINES[b.to].name}`, { groupId: id, by: 'boss' });
+    if (b.real === true && g.demo) { if (office.activeJob(id)) return bad('busy'); store.patch('group', id, { demo: false }); }
+    const job = office.activeJob(id);
+    if (job && job.status === 'needs_you' && job.why !== 'max_runs') office.resumeJob(job.id); else if (job) office.tickAll();
+    return { data: { moved: moved.length } };
+  },
   // the boss's own ready-made teams
   'POST groups/:id/save-team': (b, [id]) => {
     const g = store.get('group', id), name = str(b.name, 80).trim();
@@ -173,19 +186,14 @@ const routes = {
   },
 
   'POST engines/check': async () => { await inspectAll(); },
-  // only after the boss has seen what it is and pressed the button
-  'POST engines/:id/install': (b, [id]) => (b.seen === true && openInstall(id) ? {} : bad('by_hand')),
-  'POST engines/:id/sign-in': (_, [id]) => (openSignIn(id) ? {} : bad('by_hand')),
-  // a tiny real question: the only sure way to know that a tool works here
+  // fetches the maker's tool if needed, opens the maker's sign-in, tries it once. Only on the boss's press, next to the words that say so
+  'POST engines/:id/connect': (b, [id]) => (b.seen === true && connect(id, { window: b.window === true }) ? {} : bad('state')),
+  'POST engines/:id/cancel': (_, [id]) => { stopConnect(id); },
   'POST engines/:id/try': async (_, [id]) => {
     if (!ENGINES[id] || id === 'demo') return bad('missing', 404);
-    const { mkdtempSync, rmSync } = await import('node:fs');
-    const { DIRS } = await import('./config.js');
-    const dir = mkdtempSync(`${DIRS.runs}/try-`);
-    const r = await runEngine(id, { mode: 'talk', can: {}, cwd: dir, prompt: 'Answer with the single word: ready', model: '', runDir: dir, signal: AbortSignal.timeout(180000), clock: { paused: 0 }, onEvent: () => {}, kind: 'try' });
-    rmSync(dir, { recursive: true, force: true });
+    if (isGoing(id)) return bad('state');
+    const r = await tryOut(id);
     await inspect(id);
-    if (r.ok) store.patch('engine', id, { state: 'ready', signedIn: true, lastOk: Date.now(), tried: 'ok', tryError: '' }); else store.patch('engine', id, { tried: 'failed', tryError: `${r.kind}: ${str(r.error, 400)}` });
     return { data: { ok: r.ok, kind: r.kind, error: str(r.error, 400) } };
   },
   'GET runs/:id/log': (_, [id]) => ({ data: store.readLog(id) }),

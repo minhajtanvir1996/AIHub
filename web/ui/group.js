@@ -1,6 +1,6 @@
 // One group: chat, work board, files and preview, team and rules.
-import { html, useEffect, useRef, useState, db, L, T, num, clock, day, when, member, group, engineOf, engine, jobOf, lastJob, tasksOf, runsNow, waiting, act, go, call, noteText, Icon, open } from './lib.js';
-import { Approval, Avatar, Button, Do, Empty, Progress, Room, State, TaskView, WaitItem, STATES, actText, colorOf, groupState, memberNow } from './parts.js';
+import { html, useEffect, useRef, useState, db, L, T, num, clock, day, when, member, group, engineOf, engine, jobOf, lastJob, tasksOf, runsNow, waiting, act, go, call, noteText, readyAi, inBn, toast, trouble, Icon, open } from './lib.js';
+import { Approval, Avatar, Button, Do, Empty, NotReady, Progress, Raw, Room, State, TaskView, WaitItem, STATES, actText, colorOf, groupState, memberNow } from './parts.js';
 import { TeamAndRules } from './group-form.js';
 
 export function Group({ id, tab = 'chat' }) {
@@ -15,6 +15,8 @@ export function Group({ id, tab = 'chat' }) {
         ${j && ['running', 'discussing', 'planning', 'finishing'].includes(j.status) && html`<${Do} small icon="stop" run=${() => act(`jobs/${j.id}/stop`)}>${L('এই কাজ থামাও', 'Stop this job')}<//>`}
         ${j && ['paused', 'needs_you'].includes(j.status) && html`<${Do} small kind="main" icon="play" run=${() => act(`jobs/${j.id}/resume`)}>${L('আবার চালাও', 'Go on')}<//><${Do} small icon="x" run=${() => act(`jobs/${j.id}/close`)}>${L('কাজটা বন্ধ', 'Close the job')}<//>`}</div></header>
     <nav class="tabs">${tabs.map(([k, t]) => html`<a href=${`#/group/${id}/${k}`} class=${k === tab ? 'on' : ''} aria-current=${k === tab ? 'page' : null}>${t}</a>`)}</nav>
+    ${g.demo && readyAi() && tab === 'chat' && html`<div class="not-ready calm"><${Icon} n="play" size=${22} /><p><b>${L('এই গ্রুপ এখন ডেমো AI দিয়ে চলে, আপনার কথা বোঝে না।', 'This group runs with the demo AI, which does not understand you.')}</b> ${L(`${readyAi().name} প্রস্তুত আছে।`, `${readyAi().name} is ready.`)}</p><${Do} kind="main" icon="check" disabled=${!!j} run=${() => act(`groups/${id}/move-ai`, { to: readyAi().id, real: true })}>${L('আসল AI দিয়ে চালান', 'Use the real AI')}<//></div>`}
+    ${!g.demo && tab !== 'team' && html`<${NotReady} members=${g.memberIds.map(member)} move=${async (to) => { const r = await act(`groups/${id}/move-ai`, { to }); toast(L(`${num(r.moved)} জন এখন ${inBn(engine(to).name)}।`, `${r.moved} member(s) now use ${engine(to).name}.`)); }} />`}
     ${tab === 'chat' && html`<${Chat} g=${g} openTask=${setTask} key=${id} />`}
     ${tab === 'board' && html`<${Room} g=${g} tall /><${Board} tasks=${tasks} openTask=${setTask} empty=${L('এখনো কাজ নেই। চ্যাটে ম্যানেজারকে বলুন কী লাগবে।', 'No work yet. Tell the manager in the chat what you need.')} />`}
     ${tab === 'files' && html`<${Files} g=${g} key=${id} />`}
@@ -54,8 +56,12 @@ function Plan({ m, openTask }) {
 }
 
 const MARK = { question: ['আপনার উত্তর চাই', 'Needs your answer', 'orange'], objection: ['আপত্তি', 'Objection', 'orange'], pass: ['পাস', 'Passed', 'green'], fail: ['ফেরত', 'Sent back', 'red'], report: ['রিপোর্ট', 'Report', 'green'], plan: ['পরিকল্পনা', 'Plan', 'blue'], stuck: ['আটকে', 'Stuck', 'red'], handoff: ['অন্য টিম থেকে', 'From another team', 'blue'] };
+function Note({ m }) {
+  const d = m.data || {}, x = ['manager_failed', 'member_failed', 'blocked'].includes(m.code) ? trouble(d.error || d.why, d.engine) : null;
+  return html`<li class=${`note ${m.code || ''}`}><div><span>${noteText(m)}</span>${x?.press && html`<p>${x.press}</p>`}${x && html`<${Raw} text=${x.raw} />`}</div><time>${clock(m.createdAt)}</time></li>`;
+}
 function Message({ m, prev, openTask }) {
-  if (m.from === 'system') return html`<li class=${`note ${m.code || ''}`}><span>${noteText(m)}</span><time>${clock(m.createdAt)}</time></li>`;
+  if (m.from === 'system') return html`<${Note} m=${m} />`;
   const me = m.from === 'boss', who = member(m.from), mark = MARK[m.kind], t = m.taskId && db.tasks.find((x) => x.id === m.taskId);
   const same = prev && prev.from === m.from && m.createdAt - prev.createdAt < 120000 && !mark;
   const g = group(m.groupId);

@@ -1,5 +1,5 @@
 // Opening a group, and changing its team and rules.
-import { html, useState, db, L, T, num, act, toast, Icon, open as go, group } from './lib.js';
+import { html, useState, db, L, T, num, act, toast, onReadyAi, readyAi, Icon, open as go, group } from './lib.js';
 import { Button, Check, Do, Field, FolderPicker, Modal } from './parts.js';
 import { TeamEditor, teamFrom, teamOf, teamProblem, teamToSend } from './team-editor.js';
 
@@ -7,8 +7,7 @@ const Faces = ({ list }) => html`<span class="stack">${list.slice(0, 7).map((m) 
 
 /** `like` is the id of a group to copy. */
 export function NewGroup({ close, like }) {
-  const real = db.engines.some((e) => e.id !== 'demo' && ['ready', 'unknown'].includes(e.state));
-  const fresh = { name: '', purpose: '', folder: '', demo: !real, icon: 'group', rules: undefined, members: [], managerId: '', deputyId: '' };
+  const fresh = { name: '', purpose: '', folder: '', demo: !readyAi(), icon: 'group', rules: undefined, members: [], managerId: '', deputyId: '' };
   const fromGroup = (g) => { const t = teamOf(g); return { ...fresh, name: L(`${g.name} (কপি)`, `${g.name} (copy)`), purpose: g.purpose, demo: g.demo, icon: g.icon, rules: g.rules, ...teamFrom(t.members, t.managerId, t.deputyId) }; };
   const [v, set] = useState(() => (like && group(like) ? fromGroup(group(like)) : null));
   const [pick, setPick] = useState(false);
@@ -20,7 +19,7 @@ export function NewGroup({ close, like }) {
     const card = (faces, title, text, go, extra) => html`<li><button onClick=${go}>${faces}<b>${title}</b><span>${text}</span></button>${extra}</li>`;
     return html`<${Modal} title=${L('কীভাবে শুরু করবেন?', 'How do you want to start?')} close=${close} wide>
       <ul class="team-pick">${card(html`<span class="stack"><i class="blank"><${Icon} n="plus" /></i></span>`, L('একদম ফাঁকা', 'Completely empty'), L('নাম, সদস্য, AI, দায়িত্ব, সব নিজে দিন।', 'Name, members, AIs and responsibilities, all yours.'), () => set(fresh))}
-        ${db.teams.map((t) => { const ids = [t.manager, ...t.members]; return card(html`<${Faces} list=${ids.map(person)} />`, T(t.name), T(t.purpose), () => set({ ...fresh, name: T(t.name), purpose: T(t.purpose), icon: t.icon, ...teamFrom(ids.map(person), t.manager) })); })}</ul>
+        ${db.teams.map((t) => { const ids = [t.manager, ...t.members]; return card(html`<${Faces} list=${ids.map(person)} />`, T(t.name), T(t.purpose), () => set({ ...fresh, name: T(t.name), purpose: T(t.purpose), icon: t.icon, ...teamFrom(ids.map(person).map(onReadyAi), t.manager) })); })}</ul>
       ${db.savedTeams.length > 0 && html`<h3>${L('আপনার রাখা টিম', 'Teams you saved')}</h3><ul class="team-pick">${db.savedTeams.map((t) => card(html`<${Faces} list=${t.members} />`, t.name, t.purpose, () => set({ ...fresh, name: t.name, purpose: t.purpose, icon: t.icon, rules: t.rules, ...teamFrom(t.members, t.managerKey, t.deputyKey) }), html`<button class="forget" onClick=${() => confirm(L(`রাখা টিম "${t.name}" মুছে যাবে। এটা থেকে খোলা গ্রুপ থাকবে।`, `The saved team "${t.name}" will be removed. Groups made from it stay.`)) && act(`teams/${t.id}/remove`).catch(() => {})}>${L('মুছুন', 'Remove')}</button>`))}</ul>`}
       ${db.groups.length > 0 && html`<h3>${L('আগের গ্রুপের মতো', 'Like one of your groups')}</h3><ul class="team-pick">${db.groups.map((g) => card(html`<${Faces} list=${g.memberIds.map(person).filter(Boolean)} />`, g.name, g.purpose, () => set(fromGroup(g))))}</ul>`}<//>`;
   }
