@@ -33,15 +33,15 @@ export default {
     let result = null, text = '';
     const r = await runLines({
       bin, args: argsFor({ mode, model }), cwd, signal, clock, env: cleanEnv(),
-      input: `${JSON.stringify({ event: 'user', message: { role: 'user', content: prompt } })}\n`,
+      input: `${JSON.stringify({ event: 'user', message: { content: prompt } })}\n`,
       onLine(line) {
         let m;
         try { m = JSON.parse(line); } catch { return; }
-        const p = m.payload || m.data || m;
+        const p = m[m.event] || m; // {"event":"result","result":{...}}
         if (m.event === 'result') result = p;
         if (m.event === 'step_update' && p.step_type === 'tool' && p.state === 'ACTIVE') {
           const t = p.tool_info || {};
-          onEvent({ type: 'act', tool: 'other', text: String(t.name || t.tool_name || 'tool').slice(0, 100) });
+          onEvent({ type: 'act', tool: 'other', text: String(p.tool_name || t.name || 'tool').slice(0, 100) });
         }
       },
     });

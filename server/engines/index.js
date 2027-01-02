@@ -83,6 +83,7 @@ export async function runEngine(id, job) {
   const bin = binOf(id);
   if (!bin) return { ok: false, kind: 'missing', error: `${e.name} is not installed`, text: '' };
   const res = await e.run({ ...job, bin });
+  if (res.ok && !String(res.text || '').trim()) Object.assign(res, { ok: false, kind: 'crash', error: 'It ended without an answer.' });
   if (!res.ok && !res.kind) res.kind = errorKind(res.error || '');
   const rec = store.get('engine', id) || { id, name: e.name, maker: e.maker, caps: e.caps, state: 'unknown' };
   if (res.ok) Object.assign(rec, { signedIn: true, state: 'ready', limitUntil: null, problem: '', lastOk: Date.now(), tried: 'ok', tryError: '', badSignIn: false });

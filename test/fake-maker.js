@@ -41,6 +41,6 @@ else {
   if (why && ['agy', 'muse'].includes(tool)) no(why);
   else if (tool === 'claude') print({ type: 'result', is_error: !!why, result: why || 'ready', usage: {} });
   else if (tool === 'codex') { if (why) print({ type: 'turn.failed', error: { message: why } }); else { print({ type: 'item.completed', item: { type: 'agent_message', text: 'ready' } }); print({ type: 'turn.completed', usage: {} }); } }
-  else if (tool === 'agy') print({ event: 'result', status: 'SUCCESS', response: 'ready', usage: {} });
+  else if (tool === 'agy') print({ event: 'result', result: { status: 'SUCCESS', response: 'ready\n', usage: {} } });
   else print({ payload_type: 'run.terminal.completed', payload: { text: 'ready' } });
 }
