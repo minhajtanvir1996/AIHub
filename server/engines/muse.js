@@ -1,5 +1,6 @@
 // Muse, through the installed Muse Code. Whether a Muse subscription sign-in works this way is not confirmed yet.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { cleanEnv, runLines } from './proc.js';
 
@@ -15,8 +16,15 @@ export default {
   // it has no look-only mode that we know of, so talk runs start in an empty folder
   talkInEmptyFolder: true,
   source: 'dev.meta.ai',
+  tool: 'Muse Code',
   install: { win: 'irm https://dev.meta.ai/install.ps1 | iex', other: 'curl -fsSL https://dev.meta.ai/install.sh | sh' },
-  signInArgs: [],
+  signInHosts: ['meta.com', 'meta.ai', 'facebook.com'],
+  signInArgs: ['login'],
+  // It has no command that tells, so look whether its sign-in file is there. What is in the file is never read.
+  async signedIn() {
+    const file = process.env.MUSE_AUTH_PATH || path.join(os.homedir(), '.config', 'muse', 'auth.json');
+    try { return fs.statSync(file).size > 2; } catch { return false; }
+  },
   async run({ bin, cwd, prompt, model, runDir, signal, clock, onEvent }) {
     const promptFile = path.join(runDir, 'prompt.txt');
     fs.writeFileSync(promptFile, prompt, { mode: 0o600 });

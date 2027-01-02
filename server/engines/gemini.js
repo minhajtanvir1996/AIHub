@@ -14,11 +14,20 @@ export default {
   name: 'Gemini', maker: 'Google', bin: 'agy',
   caps: { files: true, run: false, web: true, browser: false },
   source: 'antigravity.google',
+  tool: 'Antigravity CLI',
   install: { win: 'irm https://antigravity.google/cli/install.ps1 | iex', other: 'curl -fsSL https://antigravity.google/cli/install.sh | bash' },
+  // its installer leaves a tool that is already there as it is, so an old one updates itself
+  updateArgs: ['update'],
+  signInHosts: ['google.com'],
   signInArgs: ['login'],
+  // Questions by program came with 1.1.15 and "login" with 1.5.28. Older ones print nothing or only "flags provided but not defined".
+  async tooOld(bin) {
+    const { out } = await askOnce(bin, ['--help']);
+    return /--input-format\b/.test(out) && /--output-format\b/.test(out) && /^\s*login\b/m.test(out) ? '' : 'needs_update';
+  },
   async signedIn(bin) {
     const r = await askOnce(bin, ['login', '--status']);
-    return r.code === 0 ? true : /not (signed|logged) in|no (saved|valid|active)/i.test(r.out) ? false : null;
+    return r.code === 0 ? true : /not (signed|logged) in|sign in|no (saved|valid|active)/i.test(r.out) ? false : null;
   },
   async run({ bin, mode, cwd, prompt, model, signal, clock, onEvent }) {
     let result = null, text = '';

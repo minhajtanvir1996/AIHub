@@ -127,7 +127,8 @@ async function runMember({ group, member, kind, job, task, prompt, cwd, url, sit
 const countRuns = (jobId) => store.list('run', (r) => r.jobId === jobId).length;
 const isBusy = (memberId, groupId) => store.list('run', (r) => r.status === 'running' && r.memberId === memberId && r.groupId === groupId && ['work', 'check', 'test'].includes(r.kind)).length > 0;
 const runningNow = () => store.list('run', (r) => r.status === 'running').length;
-const errorText = (r) => `${r.kind}${r.error ? `: ${String(r.error).slice(0, 300)}` : ''}`;
+/** "Gemini: auth: what the tool printed". The screen turns the first two into plain words and keeps the rest behind a button. */
+const errorText = (r) => (r.noRun ? r.error : [r.engineName, r.kind, r.error && String(r.error).slice(0, 1500)].filter(Boolean).join(': '));
 
 async function folderTree(group) {
   try { return ws.treeText(await ws.scan(group.folder, { hash: false, ...envOpt(group) })); } catch (e) { return `(the folder could not be read: ${e.message})`; }
@@ -387,7 +388,7 @@ async function workFailed(group, task, r) {
   if (r.said) say(group.id, task.owner, r.said, { jobId: task.jobId, taskId: task.id, kind: 'stuck' });
   const others = group.memberIds.concat(group.managerId).map((id) => store.get('member', id)).filter((m) => m && m.id !== task.owner && m.id !== task.checker && !(task.had || []).includes(m.id));
   const fresh = others.find((m) => m.id !== group.managerId && !pickIsDead(group, m) && skillsFit(group, task, m));
-  if (['limit', 'auth', 'missing'].includes(r.kind)) {
+  if (['limit', 'auth', 'missing', 'old'].includes(r.kind)) {
     if (r.kind !== 'limit' || !r.noRun) { const again = pickEngine(group, store.get('member', task.owner)); if (again.engine) return requeue(task); }
     if (fresh) return handOver(group, task, fresh, r);
     if (r.kind === 'limit') {

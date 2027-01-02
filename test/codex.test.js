@@ -52,6 +52,7 @@ before(async () => {
   const front = path.join(home, 'codex');
   fs.writeFileSync(front, `#!/bin/sh\nif [ "$1" = exec ]; then shift; exec "${real}" exec -c 'model_providers.fake={name="fake",base_url="http://127.0.0.1:${model.address().port}/v1",wire_api="responses",requires_openai_auth=false}' -c model_provider=fake -c model=gpt-5 "$@"; fi\nexec "${real}" "$@"\n`, { mode: 0o755 });
   hub = await startHub({ env: { HOME: home, AIHUB_CODEX_BIN: front } });
+  await hub.until((s) => s.engines.find((e) => e.id === 'codex')?.version, 'the version of Codex');
   for (const id of ['disha', 'rup', 'prohori']) await hub.post(`members/${id}`, { engine: 'codex' });
 });
 after(async () => { await hub?.stop(); model?.closeAllConnections(); model?.close(); });
@@ -59,7 +60,6 @@ after(async () => { await hub?.stop(); model?.closeAllConnections(); model?.clos
 test('real Codex works for a group and stays in its copy', { skip, timeout: 110000 }, async () => {
   const folder = tmp('codexsite');
   const g = await hub.group({ folder, memberIds: ['rup', 'prohori'], rules: { discuss: false, approvePlan: false } });
-  await hub.until((s) => s.engines.find((e) => e.id === 'codex')?.version, 'the version of Codex');
   await hub.post(`groups/${g.id}/say`, { text: 'make a page' });
   await hub.until((s) => s.jobs[0]?.status === 'done', 'the end');
   const s = await hub.state();

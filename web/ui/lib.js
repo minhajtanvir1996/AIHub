@@ -111,7 +111,7 @@ export function errorText(code) {
   return { name: L('একটা নাম দিন।', 'Give it a name.'), manager: L('একজন ম্যানেজার বাছুন।', 'Choose a manager.'), members: L('ম্যানেজার ছাড়া অন্তত একজন সদস্য লাগবে।', 'At least one member besides the manager is needed.'), member_name: L('প্রত্যেক সদস্যের একটা নাম দিন।', 'Give every member a name.'), too_many: L('এক গ্রুপে সর্বোচ্চ ৪০ জন রাখা যায়।', 'A group can have 40 members at most.'), has_work: L('যাকে সরাচ্ছেন তার হাতে কাজ আছে। আগে কাজটা অন্যকে দিন বা শেষ হতে দিন।', 'The member you take out still has work. Give it to someone else or let it finish first.'),
     busy: L('কাজ চলার সময় ফোল্ডার বদলানো যায় না।', 'The folder can not change while work is going on.'),
     state: L('এখন এটা করা যাচ্ছে না। হয়তো অবস্থা বদলে গেছে।', 'That is not possible now. Things may have changed.'), no_index: L('ফোল্ডারে index.html নেই, তাই দেখানোর মতো পাতা নেই।', 'The folder has no index.html, so there is no page to show.'), no_command: L('চালু করার কমান্ড লেখা নেই। "দল ও নিয়ম" ট্যাবে লিখুন।', 'No start command is written. Add it under "Team and rules".'),
-    in_group: L('এই সদস্য একটা গ্রুপে আছে। আগে গ্রুপ থেকে সরান।', 'This member is in a group. Take them out first.'), built_in: L('তৈরি সদস্যদের মোছা যায় না, বদলানো যায়।', 'Ready-made members can be changed but not removed.'), by_hand: L('এটা নিজে করতে হবে, নিচের ধাপ দেখুন।', 'This one is done by hand, see the steps.'),
+    in_group: L('এই সদস্য একটা গ্রুপে আছে। আগে গ্রুপ থেকে সরান।', 'This member is in a group. Take them out first.'), built_in: L('তৈরি সদস্যদের মোছা যায় না, বদলানো যায়।', 'Ready-made members can be changed but not removed.'), not_ready: L('ওই AI এখনো প্রস্তুত না। আগে "AI সংযোগ" পাতায় চালু করুন।', 'That AI is not ready yet. Set it up under "AI connections" first.'),
     no_browser: L('এই কম্পিউটারে Chrome বা Edge পাওয়া যায়নি।', 'Chrome or Edge was not found on this computer.'), nothing: L('পাঠানোর মতো ভুল নেই।', 'There is nothing to send.') }[code] || L(`হলো না: ${code}`, `It did not work: ${code}`);
 }
 
@@ -126,11 +126,51 @@ const REASONS = [
 ];
 export const reason = (t) => (isBn() ? REASONS.reduce((s, [a, b]) => s.replace(a, b), t || '') : t);
 
-const why = (k) => ({ limit: L('লিমিট শেষ', 'the limit is used up'), missing: L('ইনস্টল করা নেই', 'not installed'), signed_out: L('সাইন ইন করা নেই', 'not signed in'), auth: L('সাইন ইন করা নেই', 'not signed in'), old: L('পুরোনো, আপডেট লাগবে', 'too old'), silent: L('অনেকক্ষণ কিছু করেনি, তাই থামানো হয়েছে', 'it showed nothing new for too long'), too_long: L('সময়সীমা পার হয়েছে', 'it ran past the time limit'), stuck: L('আটকে গেছে', 'it is stuck'), no_browser: L('এই কম্পিউটারে Chrome বা Edge পাওয়া যায়নি', 'Chrome or Edge was not found on this computer'), crash: L('মাঝপথে বন্ধ হয়ে গেছে', 'it stopped halfway') }[k] || k);
-/** "limit: Claude usage limit reached" -> plain words, with the tool's own words kept behind. */
-export function problem(t) {
-  const m = String(t || '').match(/^(?:(\w[\w ]*): )?(limit|missing|signed_out|auth|old|silent|too_long|stuck|crash|no_browser)(?:: ([\s\S]*))?$/);
-  if (m) return [m[1], why(m[2]), m[3] && m[3] !== m[2] ? problem(m[3]) : ''].filter(Boolean).join(': ');
+/** The same rules as on the server (engines/index.js). */
+export const works = (id) => { const e = engine(id); return ['ready', 'unknown'].includes(e.state) && e.tried !== 'failed'; };
+const realAis = () => db.engines.filter((e) => e.id !== 'demo');
+export const readyAi = () => realAis().find((e) => e.state === 'ready' && e.tried !== 'failed') || null;
+export const firstChoice = () => (readyAi() || realAis().find((e) => e.state !== 'missing'))?.id || 'claude';
+/** Whoever is new starts on an AI that works on this computer. */
+export const onReadyAi = (m) => { const to = works(m.engine) ? m.engine : firstChoice(); return to === m.engine ? m : { ...m, engine: to, model: '', backup: m.backup === to ? '' : m.backup }; };
+
+// "Claude-এ" but "Gemini-তে"
+const SOFT = ['ChatGPT', 'Gemini', 'AI', 'Antigravity CLI'];
+export const inBn = (n) => `${n}-${SOFT.includes(n) ? 'তে' : 'এ'}`;
+export const ofBn = (n) => `${n}-${SOFT.includes(n) ? 'র' : 'এর'}`;
+
+// What went wrong, in one plain sentence, and what to press. The tool's own words stay behind "details".
+const TROUBLE = (n) => {
+  const page = L(`"AI সংযোগ" পাতায় ${ofBn(n)} বোতামটা চাপুন, বাকিটা নিজে হবে।`, `Press the button of ${n} on the page "AI connections". The rest goes by itself.`);
+  return {
+    auth: [L(`${inBn(n)} সাইন ইন করা নেই।`, `${n} is not signed in.`), page], signed_out: [L(`${inBn(n)} সাইন ইন করা নেই।`, `${n} is not signed in.`), page],
+    missing: [L(`${n} এখনো এই পিসিতে চালু করা হয়নি।`, `${n} is not set up on this computer yet.`), page],
+    old: [L(`${ofBn(n)} টুলটা পুরোনো, আপডেট লাগবে।`, `The tool of ${n} is too old and needs an update.`), page],
+    limit: [L(`${ofBn(n)} লিমিট শেষ।`, `The limit of ${n} is used up.`), L('লিমিট ফিরলে আবার বলুন, বা "দল ও নিয়ম" থেকে অন্য AI দিন।', 'Ask again when it is back, or choose another AI under "Team and rules".')],
+    network: [L(`ইন্টারনেটে ${ofBn(n)} কাছে পৌঁছানো যায়নি।`, `${n} could not be reached over the internet.`), L('ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', 'Look at your internet connection and try again.')],
+    silent: [L(`${n} অনেকক্ষণ কিছু করেনি, তাই থামানো হয়েছে।`, `${n} showed nothing new for too long and was stopped.`), L('আবার চেষ্টা করুন।', 'Try again.')],
+    too_long: [L('সময়সীমা পার হয়েছে।', 'It ran past the time limit.'), L('আবার চেষ্টা করুন, বা কাজটা ছোট করে দিন।', 'Try again, or ask for something smaller.')],
+    stuck: [L('আটকে গেছে।', 'It is stuck.'), ''],
+    no_browser: [L('এই কম্পিউটারে Chrome বা Edge পাওয়া যায়নি।', 'Chrome or Edge was not found on this computer.'), L('একটা ইনস্টল করে আবার চেষ্টা করুন।', 'Install one of them and try again.')],
+    not_signed: [L('সাইন ইন শেষ হয়নি।', 'The sign-in was not finished.'), L('আবার চাপুন, আর ব্রাউজারে খোলা পাতায় শেষ পর্যন্ত যান।', 'Press again and go through the page in your browser to its end.')],
+    get_failed: [L(`${ofBn(n)} টুলটা আনা বা বসানো যায়নি।`, `The tool of ${n} could not be fetched or set up.`), L('ইন্টারনেট ঠিক আছে কি না দেখে আবার চেষ্টা করুন। তবু না হলে নিচের "বিস্তারিত" কপি করে পাঠান।', 'Look at your internet connection and try again. If it still fails, copy the details below.')],
+    by_hand: [L('এই কম্পিউটারে জানালাটা খোলা যায়নি।', 'The window could not be opened on this computer.'), ''],
+    crash: [L(`${n} উত্তর দেওয়ার আগেই বন্ধ হয়ে গেছে।`, `${n} stopped before it answered.`), L('আবার চেষ্টা করুন। বারবার হলে "AI সংযোগ" পাতায় "চালিয়ে দেখুন" চাপুন।', 'Try again. If it keeps happening, press "Try it" on the page "AI connections".')],
+  };
+};
+const KIND = 'limit|missing|signed_out|auth|old|silent|too_long|stuck|crash|no_browser|network';
+/** "Gemini: auth: raw words" -> { say, press, raw, kind }. Older notes have no name in front. */
+export function trouble(t, name) {
+  const m = String(t || '').match(new RegExp(`^(?:(\\w[\\w ]*): )?(${KIND})(?:: ([\\s\\S]*))?$`));
+  if (!m) return { say: words(t), press: '', raw: '', kind: '' };
+  const inner = m[3] && m[3].match(new RegExp(`^(\\w[\\w ]*): (${KIND})$`));
+  const kind = inner ? inner[2] : m[2], [say, press] = TROUBLE(m[1] || inner?.[1] || name || 'AI')[kind];
+  return kind === 'stuck' && m[3] ? { say: `${say} ${words(m[3])}`, press, raw: '', kind } : { say, press, raw: inner || m[3] === m[2] ? '' : m[3] || '', kind };
+}
+export const troubleOf = (kind, name) => TROUBLE(name)[kind] || TROUBLE(name).crash;
+/** Only the plain sentence. */
+export const problem = (t, name) => trouble(t, name).say;
+function words(t) {
   if (!isBn()) return t;
   return String(t || '').replace(/It came back (\d+) times from the check\. Last reason:/, (_, n) => `পরীক্ষা থেকে ${num(n)} বার ফেরত এসেছে। শেষ কারণ:`).replace('The check could not run.', 'পরীক্ষাটা চালানো যায়নি।').replace('The checker gave no clear answer.', 'পরীক্ষক পরিষ্কার উত্তর দেয়নি।')
     .replace('No address to test was given, and the folder has no index.html.', 'কোন ঠিকানা টেস্ট হবে বলা নেই, আর ফোল্ডারেও index.html নেই।').replace('The folder has too many or too large files. Choose a smaller folder.', 'ফোল্ডারে ফাইল বেশি বা অনেক বড়। ছোট একটা ফোল্ডার দিন।').replace('No result was written down.', 'কোনো ফল লেখা হয়নি।').replace('These files keep being changed by someone else:', 'এই ফাইলগুলো বারবার অন্য কেউ বদলাচ্ছে:');
@@ -141,8 +181,8 @@ export function noteText(m) {
   const d = m.data || {}, n = (id) => T(member(id).name);
   return ({
     plan_bad: () => L('ম্যানেজার কাজের মতো পরিকল্পনা দেয়নি। আরেকবার বা অন্যভাবে বলুন।', 'The manager gave no usable plan. Say it again or in other words.'),
-    manager_failed: () => L(`ম্যানেজার উত্তর দিতে পারেনি। ${problem(d.error)}`, `The manager could not answer. ${problem(d.error)}`),
-    member_failed: () => L(`${n(d.member)} উত্তর দিতে পারেনি। ${problem(d.error)}`, `${n(d.member)} could not answer. ${problem(d.error)}`),
+    manager_failed: () => L(`ম্যানেজার উত্তর দিতে পারেনি। ${problem(d.error, d.engine)}`, `The manager could not answer. ${problem(d.error, d.engine)}`),
+    member_failed: () => L(`${n(d.member)} উত্তর দিতে পারেনি। ${problem(d.error, d.engine)}`, `${n(d.member)} could not answer. ${problem(d.error, d.engine)}`),
     retry: () => L(`"${d.title}" মাঝপথে থেমেছিল, আরেকবার শুরু হচ্ছে।`, `"${d.title}" stopped halfway and starts once more.`),
     handover: () => L(`"${d.title}" ${n(d.from)} থেকে ${n(d.to)}-র হাতে গেল।`, `"${d.title}" goes from ${n(d.from)} to ${n(d.to)}.`),
     backup: () => L(`${d.was} এখন পাওয়া যাচ্ছে না, তাই ${n(d.member)} ${d.engine} দিয়ে কাজ করছে।`, `${d.was} is not available, so ${n(d.member)} works with ${d.engine}.`),

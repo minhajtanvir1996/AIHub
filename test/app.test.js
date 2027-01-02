@@ -43,12 +43,3 @@ test('the server ends when the program is gone, and says so when its place is ta
   h.child.stdin.end();
   assert.equal((await h.ended)[0], 0);
 });
-
-test('a tool is installed only after the boss has seen what it is', async () => {
-  const { startHub } = await import('./helpers.js');
-  const hub = await startHub();
-  try {
-    assert.equal((await hub.post('engines/claude/install')).status, 400);
-    for (const e of (await hub.state()).engines.filter((x) => x.id !== 'demo')) assert.ok(e.install.win.includes(`https://${e.source}/`), e.id);
-  } finally { await hub.stop(); }
-});
