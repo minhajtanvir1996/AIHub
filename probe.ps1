@@ -1,4 +1,4 @@
-$env:PSModulePath = $null
+﻿
 $o = "$env:TEMP\o"; mkdir $o | Out-Null
 function Go($name, $file, $line, $sec) {
   $p = Start-Process $file $line -PassThru -WindowStyle Hidden -RedirectStandardOutput "$o\1.txt" -RedirectStandardError "$o\2.txt" -RedirectStandardInput "$o\in.txt"

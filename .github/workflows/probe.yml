@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: ./probe.ps1
-        shell: pwsh
+        shell: powershell
         timeout-minutes: 8
