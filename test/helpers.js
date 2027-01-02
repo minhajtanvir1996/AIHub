@@ -7,7 +7,7 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 export const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `aihub-${name}-`));
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let port = 20000 + (process.pid * 37) % 30000;
+let port = 20000 + (process.pid * 37) % 25000;
 
 /** A browser for the tests: AIHUB_CHROME, or Chrome or Edge on this computer. */
 export function hasBrowser() {
