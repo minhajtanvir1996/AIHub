@@ -129,12 +129,18 @@ export async function tryOut(id) {
 /** Does everything that is still missing, one step after the other. Answers at once; the page follows `setup`. */
 export function connect(id, { window = false } = {}) {
   if (!ENGINES[id]?.signInArgs) return false;
-  if (going.has(id)) return true;
+  const now = going.get(id);
+  if (now) {
+    // the page did not open by itself: the same once more, in a window
+    if (window && store.get('engine', id).setup?.step === 'sign') { now.again = { window }; now.abort(); }
+    return true;
+  }
   const ctl = new AbortController(), { signal } = ctl;
   going.set(id, ctl);
+  // said at once, so that the button can't be pressed twice
+  store.patch('engine', id, { tried: '', tryError: '', limitUntil: null, setup: { at: Date.now(), step: ['missing', 'old'].includes(store.get('engine', id)?.state) ? 'get' : 'sign' } });
   (async () => {
     try {
-      store.patch('engine', id, { tried: '', tryError: '', limitUntil: null });
       let r = await inspect(id);
       if (r.state === 'missing' || r.state === 'old') { await fetchTool(id, signal); if (signal.aborted) return; r = await inspect(id); }
       for (let round = 0; ; round++) {
@@ -156,7 +162,8 @@ export function connect(id, { window = false } = {}) {
       if (!signal.aborted) show(id, { step: 'failed', where: e.where || 'get', kind: e.kind || 'crash', raw: String(e.raw ?? e.message).slice(0, 1500) });
     } finally {
       going.delete(id);
-      if (store.get('engine', id).setup?.step !== 'failed') show(id, null);
+      if (ctl.again) connect(id, ctl.again);
+      else if (store.get('engine', id).setup?.step !== 'failed') show(id, null);
     }
   })();
   return true;
